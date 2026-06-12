@@ -1,0 +1,52 @@
+---
+description: Horn Circuit Diagram エディターの設計原則・命名規約
+alwaysApply: true
+---
+
+# Horn Circuit Diagram — 設計原則
+
+## プラットフォーム制約
+
+- **単一 HTML ファイル**（`index.html`）にすべてを収める
+- バニラ JS のみ。ビルドツール・npm パッケージ禁止（MVP）
+- スタイルはインライン `<style>` タグ
+
+## データモデル
+
+- **`grid.tiles` が唯一の正（SSoT）**。エディターで直接操作するのはこれだけ
+- `nodes` / `edges` は `grid.tiles` の隣接関係から**エクスポート時に自動導出**する（手動編集しない）
+- `cross` タイルは N-S 軸と W-E 軸を独立した 2 エッジとして扱う
+
+## タイル種別（変更禁止）
+
+| type | ポート |
+|------|--------|
+| `pipe-h` | W, E |
+| `pipe-v` | N, S |
+| `corner-ne` | N, E |
+| `corner-nw` | N, W |
+| `corner-se` | S, E |
+| `corner-sw` | S, W |
+| `valve` | W=入力, E=直進, S=迂回 |
+| `u-slide` | N×2（左右） |
+| `cross` | N-S / W-E（独立） |
+| `source` | E |
+| `sink` | W |
+| `eraser` | - |
+
+## system（管路色）
+
+`bb` / `f` / `highF` / `shared` の 4 種。タイルに `system` プロパティで付与。
+
+## 描画スタイル
+
+- **曲線なし**。直線と直角のみ
+- グリッドがはっきりしたゲーム風 UI
+- タイルアイコンは SVG（インライン）で描画
+
+## MVP スコープ外（実装しない）
+
+- プレイヤー（バルブ操作・音高再生）→ Phase 2
+- 管長計算・音高表示エンジン → Phase 3
+- レバー定義エディター → Phase 4
+- バルブの向き回転 → Phase 2
