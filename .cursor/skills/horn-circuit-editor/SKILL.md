@@ -1,15 +1,30 @@
 ---
 name: horn-circuit-editor
-description: フレンチホルン管路回路図エディター（index.html）の実装ガイド。「実装して」「エディターを作って」「index.htmlを編集して」「Step N を進めて」と依頼された際に使用する。
+description: フレンチホルン管路回路図エディター（index.html）の実装ガイド。「実装して」「index.htmlを編集して」「MVP Step N」「Phase 1b Step N」と依頼された際に使用する。Phase 2 プレイヤー・Phase 3 音高は別スキル。
 ---
 
 # Horn Circuit Editor — 実装ガイド
 
 設計の全合意内容は [`HANDOFF.md`](../../HANDOFF.md) が正本。本ファイルはエージェント向けの実装手順書。
 
+**Phase 1 MVP（Step 1–10）: 完了**（2026-06-13）。次は Phase 1b Step 11–13 / Phase 2 / Phase 3。
+
 ## 依存
 
 なし（バニラ JS・単一 HTML ファイル）
+
+---
+
+## index.html 論理セクション
+
+新規コードは該当セクション内に追加。無関係セクションを触らない。
+
+| セクション | 内容 |
+|-----------|------|
+| `<style>` | グリッド・パレット・モーダル・ガイド CSS |
+| `#main` / エディター | ツールバー、パレット、`#grid`、ドラッグ塗り、`createTileSvg` |
+| `<script>` ネットリスト | `TILE_PORTS`, `deriveNetlist`, `deriveEdges`, `traceConduit` |
+| `#slide-guide` | スライド長ガイド Step 1–9、KaTeX、微増 UI |
 
 ---
 
@@ -25,77 +40,54 @@ index.html
 └── <script>        状態管理 + イベント + ネットリスト導出
 ```
 
-### 状態オブジェクト（最小構成）
+### 状態オブジェクト
 
 ```js
 const state = {
-  grid: { cols: 24, rows: 12, cellSize: 48, tiles: {} },  // tiles: "x,y" -> tile
-  selectedType: "pipe-h",
-  selectedSystem: "shared",
-  isDragging: false,
+  view: "editor",
+  meta: { name, baseLengthBb, baseMidiNoteBb },
+  grid: { cols, rows, cellSize, tiles: {} },  // SSoT
+  selectedType, selectedSystem,
+  isDragging, dragLastKey,
+  slide12MicroPct, guideThresholdHigh, guideThresholdLow,
 };
 ```
 
 ---
 
-## 実装ステップ（推奨順）
+## MVP Step 1–10（Phase 1 — 完了）
 
-### Step 1: グリッド描画方式を決定
+| Step | 内容 | 状態 |
+|------|------|------|
+| 1 | グリッド描画（CSS Grid + div） | 完了 |
+| 2 | HTML 骨格 | 完了 |
+| 3 | グリッド表示・塗り | 完了 |
+| 4 | パレット + system 色 | 完了 |
+| 5 | ドラッグ塗り（mousedown/mousemove/mouseup） | 完了 |
+| 6 | タイル SVG（`createTileSvg`） | 完了 |
+| 7 | valve/u-slide モーダル編集 | 完了 |
+| 8 | JSON エクスポート | 完了 |
+| 9 | `deriveNetlist` — nodes + edges | 完了 |
+| 10 | JSON インポート | 完了 |
 
-**決定: CSS Grid + div**（24×12 = 288 セル規模、デバッグ容易）。UX 参考は [`references/stage-editor-ui/`](../../references/stage-editor-ui/)。
+### Step 9 — ネットリスト API
 
-### 部品粒度
-
-- **MVP（Step 2–10）:** 1 セル = 1 原子タイル。FC エディットモード同型の塗り UX。
-- **MVP 後（Step 11–13）:** マクロ配置 → `component` フットプリント → `pipe-run`。詳細は HANDOFF.md §3「原子タイルと複合部品」。
-
-### Step 2: HTML 骨格
-
-ツールバー・パレット・グリッドエリアの div 構造を作る。
-
-### Step 3: グリッド表示
-
-`cols × rows` の `div.cell` を生成。クリックで `selectedType` のタイルを塗る。
-
-### Step 4: パレット UI + system 色選択
-
-タイル選択ボタン一覧 + system ラジオボタン（bb / f / highF / shared）。
-
-### Step 5: ドラッグ対応
-
-`mousedown` → `mousemove` → `mouseup` でセルを連続塗り。
-
-### Step 6: タイルの SVG アイコン描画
-
-直線と直角のみ。各 `type` ごとにインライン SVG を `div.cell` 内に描画。
-
-### Step 7: バルブ/スライドのポップアップ編集
-
-`valve` をダブルクリック → `label`, `valveNumber`, `semitonesDown`（任意）, `nodeId` を編集。  
-`u-slide` → `label`, `nodeId` のみ（`detourLength` は使わない）。
-
-### Step 8: JSON エクスポート（tiles のみ）
-
-`grid.tiles` を走査して JSON 生成 → `<a download>` でダウンロード。
-
-### Step 9: ネットリスト自動導出
-
-`deriveNetlist(tiles)` を純関数として実装。
-
-```
-1. valve / u-slide / source / sink → nodes に登録
-2. 隣接ポートが向き合う場合 → pipe-h / corner-* を BFS で辿りエッジ生成
-3. cross → N-S 軸・W-E 軸を独立エッジ
-4. エッジ `length` はトポロジー用（既定 0）。音程は Phase 3 で `meta.baseLengthBb` + 採用 f から計算
+```js
+deriveNetlist(tilesArray, cols, rows)
+// → { nodes: deriveNodes(...), edges: deriveEdges(...) }
 ```
 
-### Step 10: JSON インポート
+**edges 導出:** 各 node の外向きポートから隣接導管（pipe/corner/cross）を `traceConduit` で辿り、次 node まで接続。**無向 dedupe**（同一物理接続は 1 本）。
 
-JSON ファイル読み込み → `state.grid` を更新 → グリッド再描画。
+**定数:** `TILE_PORTS`, `CONDUIT_ROUTES`, `PORT_DELTA`, `OPPOSITE_PORT`, `NODE_TYPES`, `CONDUIT_TYPES`
 
-### Step 11–13: MVP 後（Phase 1b）
+**検証フィクスチャ:** [`fixtures/netlist/bb-3valve-3slide.json`](../../fixtures/netlist/bb-3valve-3slide.json) — 再 export で edges **7 本**。
 
-HANDOFF.md §3 参照。MVP 完了後に着手。
+---
+
+## Phase 1b — Step 11–13（未着手）
+
+HANDOFF.md §3 参照。
 
 | Step | 内容 |
 |------|------|
@@ -103,11 +95,11 @@ HANDOFF.md §3 参照。MVP 完了後に着手。
 | 12 | `type: "component"` + `w`/`h` フットプリント |
 | 13 | `type: "pipe-run"` + `span` |
 
-`deriveNetlist()` 拡張: 複合部品を仮想原子タイルへ展開してから既存の隣接走査を実行。
+`deriveNetlist()` 拡張: 複合部品を仮想原子タイルへ展開してから既存の `deriveEdges` を実行。
 
 ---
 
-## タイルポートテーブル（定数として実装）
+## タイルポートテーブル
 
 ```js
 const TILE_PORTS = {
@@ -118,21 +110,18 @@ const TILE_PORTS = {
   "corner-se": ["S", "E"],
   "corner-sw": ["S", "W"],
   "valve":     ["W", "E", "S"],
-  "u-slide":   ["N", "N"],   // 左右2本
+  "u-slide":   ["N", "N"],
   "cross":     ["N", "S", "W", "E"],
   "source":    ["E"],
   "sink":      ["W"],
 };
 ```
 
-## system 色テーブル（定数として実装）
+## system 色
 
 ```js
 const SYSTEM_COLORS = {
-  bb:     "#4a90d9",  // 青
-  f:      "#e87040",  // オレンジ
-  highF:  "#6ab04c",  // 緑
-  shared: "#888888",  // グレー
+  bb: "#4a90d9", f: "#e87040", highF: "#6ab04c", shared: "#888888",
 };
 ```
 
@@ -141,37 +130,21 @@ const SYSTEM_COLORS = {
 ## 音程定数（Phase 3 入力）
 
 ```js
-const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };  // 名目半音（ラベル・説明用）
-const VALVE_F_ADOPTED = { 1: 0.1241, 2: 0.0602, 3: 0.1997 }; // 回路図・加算長の正本（微増 UI で実行時更新）
-const semitoneFraction = (n) => Math.pow(2, n / 12) - 1;
-// 加算 cm = baseLengthBb * adoptedFraction(valveNumber)
-// adoptedFraction(v) = semitoneFraction(n) + slide12MicroPct[v]/100 （v=1,2。3 番は f(4)−f₂）
+const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };
+const VALVE_F_ADOPTED = { 1: 0.1241, 2: 0.0602, 3: 0.1997 };
 ```
 
-- **採用 f 導出**: HANDOFF §3「3 バルブ金管スライド長導出（代表理論）」— 1+2 GEOMEAN 折衷、3 番は 2+3=4 半音錨
-- **`meta.slide12MicroPct`**: `{ "1": 0.16, "2": 0.07 }`（% ポイント）。エクスポート/インポートで `VALVE_F_ADOPTED` 再計算
-- **スライド長ガイド**（`#slide-guide`）: Step 1–9。Step 6 微増 UI — 長さ 0.1% / セント 2¢
-- `u-slide`: トポロジーのみ。`detourLength` は 0 扱い
-- 微調整: Phase 4 スライドアジャスター。大きな差: 模式図に部品追加 + `semitonesDown`
+- **`meta.slide12MicroPct`:** export/import 済
+- **ガイド閾値** (`guideThresholdHigh/Low`): UI のみ。**永続化は未実装**（任意タスク）
 
-## JSON スキーマ（詳細は HANDOFF.md §5）
+## JSON スキーマ（HANDOFF.md §5）
 
 ```jsonc
 {
-  "meta": {
-    "name": "",
-    "baseLengthBb": 270,
-    "baseMidiNoteBb": 46,
-    "slide12MicroPct": { "1": 0.16, "2": 0.07 }
-  },
-  "grid": {
-    "cols": 24, "rows": 12, "cellSize": 48,
-    "tiles": [
-      { "x": 0, "y": 4, "type": "source", "system": "shared", "nodeId": "mouthpiece" }
-    ]
-  },
-  "nodes": [...],   // 自動導出
-  "edges": [...],   // 自動導出
+  "meta": { "name", "baseLengthBb", "baseMidiNoteBb", "slide12MicroPct" },
+  "grid": { "cols", "rows", "cellSize", "tiles": [...] },
+  "nodes": [...],   // エクスポート時 deriveNodes
+  "edges": [...],   // エクスポート時 deriveEdges
   "levers": {}      // MVP では手動追記
 }
 ```
@@ -180,10 +153,10 @@ const semitoneFraction = (n) => Math.pow(2, n / 12) - 1;
 
 ## 参考資料
 
-- 設計合意の正本: [`HANDOFF.md`](../../HANDOFF.md)
-- 外部リンク集: [`references/external-links.md`](references/external-links.md)
-- GUI エディタ参考: [`references/gui-editors.md`](references/gui-editors.md)
-- 回路図参照画像: [`references/circuit-diagrams/`](../../references/circuit-diagrams/)
-- ステージエディター UI 参考: [`references/stage-editor-ui/`](../../references/stage-editor-ui/)（FC エディットモードスクショ）
-- プロトタイプ素案: `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore）
-- 壁打ち文脈: `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`（gitignore）
+- 設計合意: [`HANDOFF.md`](../../HANDOFF.md)
+- 進捗: [`docs/backlog.md`](../../docs/backlog.md)
+- フィクスチャ: [`fixtures/README.md`](../../fixtures/README.md)
+- 外部リンク: [`references/external-links.md`](references/external-links.md)
+- GUI 参考: [`references/gui-editors.md`](references/gui-editors.md)
+- 回路図画像: [`references/circuit-diagrams/`](../../references/circuit-diagrams/)
+- FC UI 参考: [`references/stage-editor-ui/`](../../references/stage-editor-ui/)

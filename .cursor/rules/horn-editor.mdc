@@ -56,9 +56,10 @@ alwaysApply: true
 
 ## MVP スコープ外（実装しない）
 
+- **Phase 1 MVP（Step 1–10）: 完了**（2026-06-13）。エディター + JSON + ガイド Step 1–9
 - プレイヤー（バルブ操作・音高再生）→ Phase 2
-- 管長計算・音高表示エンジン → Phase 3（`baseLengthBb` + 採用 f）
-- スライド長ガイド（公式説明・可視化）→ `index.html` タブ実装済み
-- レバー定義エディター → Phase 4
+- 管長計算・音高表示エンジン（Hz / 五線譜）→ Phase 3（`baseLengthBb` + 採用 f）
+- レバー定義エディター → Phase 2 以降（MVP は JSON 手動追記）
 - バルブの向き回転 → Phase 2
-- マクロ配置・複合部品（`component`）・`pipe-run` → Phase 1b（MVP 後 Step 11–13）
+- マクロ配置・複合部品（`component`）・`pipe-run` → Phase 1b（Step 11–13）
+- ガイド閾値（`guideThresholdHigh/Low`）の meta 永続化 → 任意・次フェーズ

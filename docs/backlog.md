@@ -124,7 +124,9 @@
 
 | 資料 | 場所 |
 |-----|------|
+| プロジェクト概要 | [`README.md`](../README.md) |
 | 新スレッド開始プロンプト | [`docs/NEW_THREAD_PROMPT.md`](NEW_THREAD_PROMPT.md) |
+| テスト用 JSON | [`fixtures/README.md`](../fixtures/README.md) |
 | スレッド申し送り | `docs/handoffs/YYYY-MM-DD-nn.md`（本文 gitignore。[`handoffs/README.md`](handoffs/README.md) は Git 管理） |
 | 設計合意（正本） | [`HANDOFF.md`](../HANDOFF.md) |
 | 実装ガイド（エージェント用） | [`.cursor/skills/horn-circuit-editor/SKILL.md`](../.cursor/skills/horn-circuit-editor/SKILL.md) |

@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "name": "Untitled",
+    "baseLengthBb": 270,
+    "baseMidiNoteBb": 46,
+    "slide12MicroPct": {
+      "1": 0.16,
+      "2": 0.07
+    }
+  },
+  "grid": {
+    "cols": 24,
+    "rows": 12,
+    "cellSize": 48,
+    "tiles": [
+      {
+        "x": 1,
+        "y": 2,
+        "type": "source",
+        "system": "bb"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "type": "pipe-h",
+        "system": "bb"
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "type": "valve",
+        "system": "bb",
+        "valveNumber": 1,
+        "semitonesDown": 0
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "type": "u-slide",
+        "system": "bb"
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "type": "valve",
+        "system": "bb",
+        "valveNumber": 2
+      },
+      {
+        "x": 5,
+        "y": 2,
+        "type": "valve",
+        "system": "bb",
+        "valveNumber": 3
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "type": "u-slide",
+        "system": "bb"
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "type": "u-slide",
+        "system": "bb"
+      },
+      {
+        "x": 6,
+        "y": 2,
+        "type": "sink",
+        "system": "bb"
+      }
+    ]
+  },
+  "nodes": [],
+  "edges": [],
+  "levers": {}
+}
