@@ -225,6 +225,7 @@
       gap: 0;
       background: #111;
       border: 2px solid #444;
+      user-select: none;
     }
 
     #grid .cell {
@@ -933,6 +934,7 @@
       selectedType: "pipe-h",
       selectedSystem: "shared",
       isDragging: false,
+      dragLastKey: null,
       editCell: null,
       guideThresholdHigh: 20,
       guideThresholdLow: 10,
@@ -1567,6 +1569,43 @@
       syncCell(x, y);
     }
 
+    function cellFromEvent(e) {
+      const cell = e.target.closest(".cell");
+      if (!cell || !gridEl.contains(cell)) return null;
+      const x = Number(cell.dataset.x);
+      const y = Number(cell.dataset.y);
+      return { x, y, key: tileKey(x, y) };
+    }
+
+    function paintAt(x, y) {
+      const key = tileKey(x, y);
+      if (key === state.dragLastKey) return;
+      state.dragLastKey = key;
+      placeTile(x, y);
+    }
+
+    function beginDragPaint(e) {
+      if (e.button !== 0 || state.view !== "editor") return;
+      const cell = cellFromEvent(e);
+      if (!cell) return;
+      e.preventDefault();
+      state.isDragging = true;
+      state.dragLastKey = null;
+      paintAt(cell.x, cell.y);
+    }
+
+    function continueDragPaint(e) {
+      if (!state.isDragging || !(e.buttons & 1)) return;
+      const cell = cellFromEvent(e);
+      if (!cell) return;
+      paintAt(cell.x, cell.y);
+    }
+
+    function endDragPaint() {
+      state.isDragging = false;
+      state.dragLastKey = null;
+    }
+
     function openTileModal(x, y) {
       const tile = state.grid.tiles[tileKey(x, y)];
       if (!tile || !EDITABLE_TYPES.has(tile.type)) return;
@@ -1662,11 +1701,9 @@
       reader.readAsText(file);
     }
 
-    gridEl.addEventListener("click", (e) => {
-      const cell = e.target.closest(".cell");
-      if (!cell) return;
-      placeTile(Number(cell.dataset.x), Number(cell.dataset.y));
-    });
+    gridEl.addEventListener("mousedown", beginDragPaint);
+    gridEl.addEventListener("mousemove", continueDragPaint);
+    document.addEventListener("mouseup", endDragPaint);
 
     gridEl.addEventListener("dblclick", (e) => {
       const cell = e.target.closest(".cell");
