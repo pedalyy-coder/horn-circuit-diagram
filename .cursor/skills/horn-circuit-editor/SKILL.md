@@ -42,7 +42,12 @@ const state = {
 
 ### Step 1: グリッド描画方式を決定
 
-**推奨: CSS Grid + div**（24×12 = 288 セル規模、デバッグ容易）
+**決定: CSS Grid + div**（24×12 = 288 セル規模、デバッグ容易）。UX 参考は [`references/stage-editor-ui/`](../../references/stage-editor-ui/)。
+
+### 部品粒度
+
+- **MVP（Step 2–10）:** 1 セル = 1 原子タイル。FC エディットモード同型の塗り UX。
+- **MVP 後（Step 11–13）:** マクロ配置 → `component` フットプリント → `pipe-run`。詳細は HANDOFF.md §3「原子タイルと複合部品」。
 
 ### Step 2: HTML 骨格
 
@@ -66,7 +71,8 @@ const state = {
 
 ### Step 7: バルブ/スライドのポップアップ編集
 
-`valve` / `u-slide` のセルをクリック → `label` / `detourLength` 編集ポップアップ。
+`valve` をダブルクリック → `label`, `valveNumber`, `semitonesDown`（任意）, `nodeId` を編集。  
+`u-slide` → `label`, `nodeId` のみ（`detourLength` は使わない）。
 
 ### Step 8: JSON エクスポート（tiles のみ）
 
@@ -80,12 +86,24 @@ const state = {
 1. valve / u-slide / source / sink → nodes に登録
 2. 隣接ポートが向き合う場合 → pipe-h / corner-* を BFS で辿りエッジ生成
 3. cross → N-S 軸・W-E 軸を独立エッジ
-4. length = 経路上タイルの length プロパティ合計
+4. エッジ `length` は拓扑用（既定 0）。音程は Phase 3 で `meta.baseLengthBb` + バルブ半音から計算
 ```
 
 ### Step 10: JSON インポート
 
 JSON ファイル読み込み → `state.grid` を更新 → グリッド再描画。
+
+### Step 11–13: MVP 後（Phase 1b）
+
+HANDOFF.md §3 参照。MVP 完了後に着手。
+
+| Step | 内容 |
+|------|------|
+| 11 | マクロ配置（原子タイルのまま 1 操作で複数セル） |
+| 12 | `type: "component"` + `w`/`h` フットプリント |
+| 13 | `type: "pipe-run"` + `span` |
+
+`deriveNetlist()` 拡張: 複合部品を仮想原子タイルへ展開してから既存の隣接走査を実行。
 
 ---
 
@@ -120,6 +138,17 @@ const SYSTEM_COLORS = {
 
 ---
 
+## 音程定数（Phase 3 入力）
+
+```js
+const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };  // valveNumber → 下げる半音数
+const semitoneFraction = (n) => Math.pow(2, n / 12) - 1;
+// 参考加算 cm = baseLengthBb * semitoneFraction(semitonesDown ?? VALVE_SEMITONES[valveNumber])
+```
+
+- `u-slide`: 拓扑のみ。`detourLength` は 0 扱い
+- 微調整: Phase 4 スライドアジャスター。大きな差: 模式図に部品追加 + `semitonesDown`
+
 ## JSON スキーマ（詳細は HANDOFF.md §5）
 
 ```jsonc
@@ -145,5 +174,6 @@ const SYSTEM_COLORS = {
 - 外部リンク集: [`references/external-links.md`](references/external-links.md)
 - GUI エディタ参考: [`references/gui-editors.md`](references/gui-editors.md)
 - 回路図参照画像: [`references/circuit-diagrams/`](../../references/circuit-diagrams/)
+- ステージエディター UI 参考: [`references/stage-editor-ui/`](../../references/stage-editor-ui/)（FC エディットモードスクショ）
 - プロトタイプ素案: `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore）
 - 壁打ち文脈: `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`（gitignore）

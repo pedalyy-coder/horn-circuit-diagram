@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horn Circuit Diagram Editor</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      font-size: 14px;
+      background: #1a1a2e;
+      color: #e8e8e8;
+      min-height: 100vh;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* --- ツールバー --- */
+    #toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: #16213e;
+      border-bottom: 2px solid #0f3460;
+    }
+
+    .view-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .view-tabs button {
+      background: #0f3460;
+      border: 1px solid #533483;
+      color: #a0a0b0;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .view-tabs button.active {
+      background: #533483;
+      color: #fff;
+      border-color: #e94560;
+    }
+
+    #toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #toolbar input[type="text"],
+    #toolbar input[type="number"] {
+      background: #0f3460;
+      border: 1px solid #533483;
+      color: #e8e8e8;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    #toolbar input[type="text"] { width: 180px; }
+    #toolbar input[type="number"] { width: 72px; }
+
+    #toolbar button.action-btn {
+      background: #533483;
+      border: 1px solid #7b5ea7;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #toolbar button.action-btn:hover { background: #6a4c93; }
+
+    #toolbar .grid-size-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #toolbar .spacer { flex: 1; }
+
+    /* --- メイン --- */
+    #main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #main.hidden { display: none; }
+
+    #palette {
+      width: 160px;
+      flex-shrink: 0;
+      padding: 12px;
+      background: #16213e;
+      border-right: 2px solid #0f3460;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    #palette h2 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a0a0b0;
+    }
+
+    #palette .tile-list,
+    #palette .system-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #palette button.tile-btn,
+    #palette button.eraser-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 8px;
+      background: #0f3460;
+      border: 1px solid #533483;
+      border-radius: 4px;
+      color: #e8e8e8;
+      cursor: pointer;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    #palette button.tile-btn:hover,
+    #palette button.eraser-btn:hover { background: #1a4a7a; }
+
+    #palette button.tile-btn.selected,
+    #palette button.eraser-btn.selected {
+      border-color: #e94560;
+      background: #2a1a4a;
+    }
+
+    #palette .tile-preview {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border: 1px solid #555;
+      border-radius: 2px;
+      background: #0a0a12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #aaa;
+    }
+
+    #palette .system-list label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    #palette .system-list label:has(input:checked) {
+      border-color: #e94560;
+      background: #2a1a4a;
+    }
+
+    #palette .system-list input { accent-color: #e94560; }
+
+    #palette .palette-status {
+      margin-top: auto;
+      padding: 8px;
+      font-size: 11px;
+      color: #a0a0b0;
+      background: #0f3460;
+      border-radius: 4px;
+      line-height: 1.5;
+    }
+
+    #palette .palette-status strong {
+      color: #e8e8e8;
+      font-weight: 600;
+    }
+
+    #palette .system-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      border: 1px solid #555;
+    }
+
+    #palette hr {
+      border: none;
+      border-top: 1px solid #0f3460;
+      margin: 4px 0;
+    }
+
+    #grid-wrap {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+      background: #0d0d1a;
+    }
+
+    #grid {
+      display: inline-grid;
+      gap: 0;
+      background: #111;
+      border: 2px solid #444;
+    }
+
+    #grid .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border: 1px solid #2a2a3a;
+      background: #0a0a12;
+      cursor: crosshair;
+      position: relative;
+    }
+
+    #grid .cell.filled { border-color: #3a3a4a; }
+
+    #grid .cell .cell-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      text-shadow: 0 0 2px #000;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px;
+      text-align: center;
+    }
+
+    /* --- スライド長ガイド --- */
+    #slide-guide {
+      flex: 1;
+      overflow: auto;
+      padding: 24px 32px 48px;
+      background: #0d0d1a;
+      display: none;
+    }
+
+    #slide-guide.visible { display: block; }
+
+    #slide-guide h1 {
+      margin: 0 0 8px;
+      font-size: 1.4rem;
+      color: #e94560;
+    }
+
+    #slide-guide .intro {
+      color: #a0a0b0;
+      max-width: 720px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .guide-step {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      max-width: 800px;
+    }
+
+    .guide-step h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #7b5ea7;
+    }
+
+    .guide-step p {
+      margin: 0 0 12px;
+      line-height: 1.6;
+      color: #c8c8d8;
+    }
+
+    .guide-step .formula {
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .guide-table th,
+    .guide-table td {
+      border: 1px solid #0f3460;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    .guide-table th {
+      background: #0f3460;
+      color: #a0a0b0;
+    }
+
+    .guide-table td.num { font-family: ui-monospace, monospace; }
+
+    .guide-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .guide-meta-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .layer-diagram {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .layer-diagram div {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border-left: 4px solid #533483;
+      background: #0f3460;
+    }
+
+    /* --- モーダル --- */
+    #modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #modal-backdrop.open { display: flex; }
+
+    #tile-modal {
+      background: #16213e;
+      border: 2px solid #533483;
+      border-radius: 8px;
+      padding: 20px 24px;
+      min-width: 320px;
+      max-width: 420px;
+    }
+
+    #tile-modal h3 {
+      margin: 0 0 16px;
+      font-size: 1rem;
+    }
+
+    #tile-modal .field {
+      margin-bottom: 12px;
+    }
+
+    #tile-modal .field label {
+      display: block;
+      font-size: 12px;
+      color: #a0a0b0;
+      margin-bottom: 4px;
+    }
+
+    #tile-modal .field input,
+    #tile-modal .field select {
+      width: 100%;
+      background: #0f3460;
+      border: 1px solid #533483;
+      color: #e8e8e8;
+      padding: 6px 8px;
+      border-radius: 4px;
+    }
+
+    #tile-modal .hint {
+      font-size: 11px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    #tile-modal .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    #tile-modal .actions button {
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid #533483;
+    }
+
+    #tile-modal .actions .btn-primary {
+      background: #533483;
+      color: #fff;
+    }
+
+    #tile-modal .actions .btn-cancel {
+      background: #0f3460;
+      color: #e8e8e8;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="toolbar">
+      <div class="view-tabs" role="tablist">
+        <button type="button" class="active" data-view="editor" role="tab">エディター</button>
+        <button type="button" data-view="slide-guide" role="tab">スライド長ガイド</button>
+      </div>
+      <label>
+        ファイル名
+        <input type="text" id="doc-name" value="Untitled" autocomplete="off">
+      </label>
+      <label>
+        基準管長 B♭ (cm)
+        <input type="number" id="meta-base-length" min="1" step="0.1" value="270">
+      </label>
+      <div class="grid-size-group editor-only">
+        <label>
+          列
+          <input type="number" id="grid-cols" min="1" max="64" value="24">
+        </label>
+        <span>×</span>
+        <label>
+          行
+          <input type="number" id="grid-rows" min="1" max="64" value="12">
+        </label>
+      </div>
+      <button type="button" class="action-btn editor-only" id="btn-apply-size">グリッドサイズ適用</button>
+      <span class="spacer"></span>
+      <button type="button" class="action-btn" id="btn-export">JSON 出力</button>
+      <button type="button" class="action-btn" id="btn-import">JSON 読込</button>
+      <input type="file" id="file-import" accept=".json,application/json" hidden>
+    </header>
+
+    <div id="main">
+      <aside id="palette">
+        <h2>タイル</h2>
+        <div class="tile-list" id="tile-list"></div>
+        <hr>
+        <h2>system</h2>
+        <div class="system-list" id="system-list"></div>
+        <hr>
+        <button type="button" class="eraser-btn" id="btn-eraser" data-type="eraser">消しゴム</button>
+        <div class="palette-status" id="palette-status" aria-live="polite"></div>
+      </aside>
+      <div id="grid-wrap">
+        <div id="grid" role="grid" aria-label="回路グリッド"></div>
+      </div>
+    </div>
+
+    <div id="slide-guide" aria-label="スライド長ガイド">
+      <h1>スライド長ガイド</h1>
+      <p class="intro">
+        バルブスライドの名目音程シフトは 12 平均律から導出します。
+        模式図の <code>u-slide</code> は拓扑のみ（<code>detourLength</code> は 0 扱い）。
+        参考 cm は <strong>基準管長</strong> からの表示専用です。微調整は Phase 4 スライドアジャスター、大きな差は部品追加で対応します。
+      </p>
+      <div class="guide-meta-row">
+        <label>
+          基準管長 B♭ (cm)
+          <input type="number" id="guide-base-length" min="1" step="0.1" value="270">
+        </label>
+      </div>
+
+      <div class="guide-step" id="step-premise">
+        <h2>Step 1 — 前提: 管長と音程</h2>
+        <p>有効管長が長いほど音は低くなります。周波数は管長にほぼ反比例するため、半音下げるには管を一定割合だけ延ばします。</p>
+      </div>
+
+      <div class="guide-step" id="step-tet">
+        <h2>Step 2 — 12 平均律</h2>
+        <p>オクターブ（2:1）を 12 等分した半音の周波数比は <span id="formula-tet"></span> です。</p>
+      </div>
+
+      <div class="guide-step" id="step-general">
+        <h2>Step 3 — 一般式</h2>
+        <p>管長を相対率 <em>f</em> だけ延ばすと周波数比は 1/(1+<em>f</em>)。<em>n</em> 半音下げるには:</p>
+        <div class="formula" id="formula-general"></div>
+      </div>
+
+      <div class="guide-step">
+        <h2>Step 4–6 — 標準バルブ lookup</h2>
+        <p><code>valveNumber</code> から半音数を lookup します。非標準部品のみ <code>semitonesDown</code> を明示します。</p>
+        <div class="formula" id="formula-lookup"></div>
+        <table class="guide-table" id="valve-table">
+          <thead>
+            <tr>
+              <th>番号</th>
+              <th>効果</th>
+              <th>半音 n</th>
+              <th>追加率 f</th>
+              <th>参考加算 cm</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="guide-step">
+        <h2>3 層モデル</h2>
+        <div class="layer-diagram">
+          <div><strong>層 1</strong> — 離散シフト: バルブ ON + <code>valveNumber</code> lookup</div>
+          <div><strong>層 2</strong> — 連続微調整: 抜差管スライド（Phase 4）</div>
+          <div><strong>層 3</strong> — 構造変更: 模式図に <code>valve</code> + <code>u-slide</code> を追加</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-backdrop" aria-hidden="true">
+    <div id="tile-modal" role="dialog" aria-labelledby="modal-title">
+      <h3 id="modal-title">タイル編集</h3>
+      <form id="tile-form">
+        <div class="field" id="field-label">
+          <label for="edit-label">label</label>
+          <input type="text" id="edit-label" autocomplete="off">
+        </div>
+        <div class="field" id="field-node-id">
+          <label for="edit-node-id">nodeId</label>
+          <input type="text" id="edit-node-id" autocomplete="off">
+        </div>
+        <div class="field" id="field-valve-number">
+          <label for="edit-valve-number">valveNumber（1/2/3、切替バルブ等は空）</label>
+          <select id="edit-valve-number">
+            <option value="">— なし —</option>
+            <option value="1">1（全音）</option>
+            <option value="2">2（半音）</option>
+            <option value="3">3（1.5 全音）</option>
+          </select>
+        </div>
+        <div class="field" id="field-semitones">
+          <label for="edit-semitones">semitonesDown（非標準部品のみ）</label>
+          <input type="number" id="edit-semitones" min="0" step="0.5" placeholder="空 = lookup 使用">
+          <p class="hint">指定時は valveNumber より優先されます。</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-cancel" id="modal-cancel">キャンセル</button>
+          <button type="submit" class="btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>
+    const SYSTEM_COLORS = {
+      bb: "#4a90d9",
+      f: "#e87040",
+      highF: "#6ab04c",
+      shared: "#888888",
+    };
+
+    const TILE_TYPES = [
+      "pipe-h", "pipe-v",
+      "corner-ne", "corner-nw", "corner-se", "corner-sw",
+      "valve", "u-slide", "cross",
+      "source", "sink",
+    ];
+
+    const SYSTEMS = ["bb", "f", "highF", "shared"];
+
+    const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };
+
+    const VALVE_GUIDE_ROWS = [
+      { number: 2, effect: "半音下げ", semitones: 1, formula: "2^{1/12} - 1" },
+      { number: 1, effect: "全音下げ", semitones: 2, formula: "2^{2/12} - 1" },
+      { number: 3, effect: "1.5 全音下げ", semitones: 3, formula: "2^{3/12} - 1" },
+    ];
+
+    const EDITABLE_TYPES = new Set(["valve", "u-slide", "source", "sink"]);
+
+    const state = {
+      view: "editor",
+      meta: { name: "Untitled", baseLengthBb: 270, baseMidiNoteBb: 46 },
+      grid: { cols: 24, rows: 12, cellSize: 48, tiles: {} },
+      selectedType: "pipe-h",
+      selectedSystem: "shared",
+      isDragging: false,
+      editCell: null,
+    };
+
+    const gridEl = document.getElementById("grid");
+    const tileListEl = document.getElementById("tile-list");
+    const systemListEl = document.getElementById("system-list");
+    const paletteStatusEl = document.getElementById("palette-status");
+    const inputCols = document.getElementById("grid-cols");
+    const inputRows = document.getElementById("grid-rows");
+    const inputDocName = document.getElementById("doc-name");
+    const inputBaseLength = document.getElementById("meta-base-length");
+    const inputGuideBaseLength = document.getElementById("guide-base-length");
+    const mainEl = document.getElementById("main");
+    const slideGuideEl = document.getElementById("slide-guide");
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const tileForm = document.getElementById("tile-form");
+
+    function semitoneFraction(n) {
+      return Math.pow(2, n / 12) - 1;
+    }
+
+    function getValveSemitonesDown(tile) {
+      if (tile.semitonesDown != null && tile.semitonesDown !== "") {
+        return Number(tile.semitonesDown);
+      }
+      if (tile.valveNumber != null && VALVE_SEMITONES[tile.valveNumber] != null) {
+        return VALVE_SEMITONES[tile.valveNumber];
+      }
+      return 0;
+    }
+
+    function addedLengthForValve(baseLengthBb, tile) {
+      const n = getValveSemitonesDown(tile);
+      if (!n) return 0;
+      return baseLengthBb * semitoneFraction(n);
+    }
+
+    function effectiveLength(meta, activeValveTiles, options = {}) {
+      let L = meta.baseLengthBb;
+      if (options.isF && meta.fExtraLength) L += meta.fExtraLength;
+      for (const tile of activeValveTiles) {
+        L += addedLengthForValve(meta.baseLengthBb, tile);
+      }
+      if (options.slidePullCm) L += options.slidePullCm;
+      return L;
+    }
+
+    function tileKey(x, y) {
+      return `${x},${y}`;
+    }
+
+    function tileDisplayLabel(tile) {
+      if (tile.label) return tile.label;
+      if (tile.type === "valve" && tile.valveNumber) return String(tile.valveNumber);
+      return tile.type.slice(0, 4);
+    }
+
+    function pruneTiles() {
+      const { cols, rows, tiles } = state.grid;
+      for (const key of Object.keys(tiles)) {
+        const [x, y] = key.split(",").map(Number);
+        if (x >= cols || y >= rows) delete tiles[key];
+      }
+    }
+
+    function tilesToArray() {
+      return Object.entries(state.grid.tiles).map(([key, tile]) => {
+        const [x, y] = key.split(",").map(Number);
+        const out = { x, y, type: tile.type, system: tile.system };
+        if (tile.label) out.label = tile.label;
+        if (tile.nodeId) out.nodeId = tile.nodeId;
+        if (tile.type === "valve") {
+          if (tile.valveNumber != null) out.valveNumber = tile.valveNumber;
+          if (tile.semitonesDown != null) out.semitonesDown = tile.semitonesDown;
+        }
+        return out;
+      });
+    }
+
+    function deriveNodes(tilesArray) {
+      const nodeTypes = new Set(["valve", "u-slide", "source", "sink"]);
+      return tilesArray
+        .filter((t) => nodeTypes.has(t.type))
+        .map((t) => {
+          const node = {
+            id: t.nodeId || `${t.type}_${t.x}_${t.y}`,
+            type: t.type,
+          };
+          if (t.label) node.label = t.label;
+          if (t.type === "valve") {
+            if (t.valveNumber != null) node.valveNumber = t.valveNumber;
+            if (t.semitonesDown != null) node.semitonesDown = t.semitonesDown;
+          }
+          return node;
+        });
+    }
+
+    function deriveNetlist(tilesArray) {
+      return {
+        nodes: deriveNodes(tilesArray),
+        edges: [],
+      };
+    }
+
+    function buildExportJson() {
+      const tiles = tilesToArray();
+      const { nodes, edges } = deriveNetlist(tiles);
+      return {
+        meta: { ...state.meta, name: inputDocName.value || state.meta.name },
+        grid: {
+          cols: state.grid.cols,
+          rows: state.grid.rows,
+          cellSize: state.grid.cellSize,
+          tiles,
+        },
+        nodes,
+        edges,
+        levers: {},
+      };
+    }
+
+    function loadFromJson(data) {
+      if (data.meta) {
+        state.meta = {
+          name: data.meta.name ?? "Untitled",
+          baseLengthBb: data.meta.baseLengthBb ?? 270,
+          baseMidiNoteBb: data.meta.baseMidiNoteBb ?? 46,
+        };
+        if (data.meta.fExtraLength != null) state.meta.fExtraLength = data.meta.fExtraLength;
+        inputDocName.value = state.meta.name;
+        inputBaseLength.value = String(state.meta.baseLengthBb);
+        inputGuideBaseLength.value = String(state.meta.baseLengthBb);
+      }
+      if (data.grid) {
+        state.grid.cols = data.grid.cols ?? 24;
+        state.grid.rows = data.grid.rows ?? 12;
+        state.grid.cellSize = data.grid.cellSize ?? 48;
+        state.grid.tiles = {};
+        const tiles = data.grid.tiles;
+        if (Array.isArray(tiles)) {
+          for (const t of tiles) {
+            const key = tileKey(t.x, t.y);
+            state.grid.tiles[key] = {
+              type: t.type,
+              system: t.system ?? "shared",
+            };
+            if (t.label) state.grid.tiles[key].label = t.label;
+            if (t.nodeId) state.grid.tiles[key].nodeId = t.nodeId;
+            if (t.type === "valve") {
+              if (t.valveNumber != null) state.grid.tiles[key].valveNumber = t.valveNumber;
+              if (t.semitonesDown != null) state.grid.tiles[key].semitonesDown = t.semitonesDown;
+            }
+          }
+        }
+        inputCols.value = String(state.grid.cols);
+        inputRows.value = String(state.grid.rows);
+      }
+      renderGrid();
+      updateGuideTable();
+    }
+
+    function setView(view) {
+      state.view = view;
+      document.querySelectorAll(".view-tabs button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+      mainEl.classList.toggle("hidden", view !== "editor");
+      slideGuideEl.classList.toggle("visible", view === "slide-guide");
+      document.querySelectorAll(".editor-only").forEach((el) => {
+        el.style.display = view === "editor" ? "" : "none";
+      });
+      if (view === "slide-guide") renderGuideFormulas();
+    }
+
+    function renderGuideFormulas() {
+      if (typeof katex === "undefined") return;
+
+      katex.render("2^{1/12} \\approx 1.05946", document.getElementById("formula-tet"), { displayMode: false });
+      katex.render("f = 2^{n/12} - 1", document.getElementById("formula-general"), { displayMode: true });
+      katex.render(
+        "\\text{semitonesDown} = \\texttt{VALVE\\_SEMITONES[valveNumber]}",
+        document.getElementById("formula-lookup"),
+        { displayMode: true }
+      );
+      updateGuideTable();
+    }
+
+    function updateGuideTable() {
+      const base = Number(inputGuideBaseLength.value) || state.meta.baseLengthBb;
+      state.meta.baseLengthBb = base;
+      inputBaseLength.value = String(base);
+
+      const tbody = document.querySelector("#valve-table tbody");
+      tbody.replaceChildren();
+      for (const row of VALVE_GUIDE_ROWS) {
+        const f = semitoneFraction(row.semitones);
+        const cm = base * f;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          `<td>${row.number} 番</td>` +
+          `<td>${row.effect}</td>` +
+          `<td class="num">${row.semitones}</td>` +
+          `<td class="num">${(f * 100).toFixed(1)}% (${row.formula})</td>` +
+          `<td class="num">${cm.toFixed(1)} cm</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderPalette() {
+      tileListEl.replaceChildren();
+      for (const type of TILE_TYPES) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile-btn";
+        btn.dataset.type = type;
+
+        const preview = document.createElement("span");
+        preview.className = "tile-preview";
+        preview.style.backgroundColor = SYSTEM_COLORS[state.selectedSystem];
+        preview.textContent = type.slice(0, 2);
+
+        const label = document.createElement("span");
+        label.textContent = type;
+
+        btn.append(preview, label);
+        tileListEl.appendChild(btn);
+      }
+
+      systemListEl.replaceChildren();
+      for (const system of SYSTEMS) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "system";
+        input.value = system;
+        input.checked = system === state.selectedSystem;
+
+        const swatch = document.createElement("span");
+        swatch.className = "system-swatch";
+        swatch.style.backgroundColor = SYSTEM_COLORS[system];
+
+        label.append(input, swatch, document.createTextNode(` ${system}`));
+        systemListEl.appendChild(label);
+      }
+
+      syncPaletteSelection();
+    }
+
+    function updateTilePreviews() {
+      tileListEl.querySelectorAll(".tile-preview").forEach((el) => {
+        el.style.backgroundColor = SYSTEM_COLORS[state.selectedSystem];
+      });
+    }
+
+    function syncPaletteSelection() {
+      document.querySelectorAll("#palette .tile-btn, #palette .eraser-btn").forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.type === state.selectedType);
+      });
+
+      systemListEl.querySelectorAll('input[name="system"]').forEach((input) => {
+        input.checked = input.value === state.selectedSystem;
+      });
+
+      updateTilePreviews();
+      updatePaletteStatus();
+    }
+
+    function updatePaletteStatus() {
+      const typeLabel = state.selectedType === "eraser" ? "消しゴム" : state.selectedType;
+      const systemLine = state.selectedType === "eraser"
+        ? "—"
+        : `<span class="system-swatch" style="background:${SYSTEM_COLORS[state.selectedSystem]};display:inline-block;vertical-align:middle"></span> ${state.selectedSystem}`;
+      paletteStatusEl.innerHTML =
+        `<strong>選択中</strong><br>タイル: ${typeLabel}<br>system: ${systemLine}` +
+        `<br><br>valve / u-slide 等は<strong>ダブルクリック</strong>で編集`;
+    }
+
+    function selectTileType(type) {
+      state.selectedType = type;
+      syncPaletteSelection();
+    }
+
+    function selectSystem(system) {
+      if (!SYSTEM_COLORS[system]) return;
+      state.selectedSystem = system;
+      syncPaletteSelection();
+    }
+
+    function renderGrid() {
+      const { cols, rows, cellSize } = state.grid;
+      gridEl.style.setProperty("--cell-size", `${cellSize}px`);
+      gridEl.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
+      gridEl.style.gridTemplateRows = `repeat(${rows}, ${cellSize}px)`;
+      gridEl.replaceChildren();
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.x = String(x);
+          cell.dataset.y = String(y);
+          cell.setAttribute("role", "gridcell");
+          syncCellElement(cell, x, y);
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    function syncCellElement(cell, x, y) {
+      const tile = state.grid.tiles[tileKey(x, y)];
+      cell.replaceChildren();
+      cell.classList.toggle("filled", Boolean(tile));
+      cell.style.backgroundColor = tile ? SYSTEM_COLORS[tile.system] || SYSTEM_COLORS.shared : "";
+
+      if (tile) {
+        const label = document.createElement("span");
+        label.className = "cell-label";
+        label.textContent = tileDisplayLabel(tile);
+        cell.appendChild(label);
+      }
+    }
+
+    function syncCell(x, y) {
+      const cell = gridEl.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`);
+      if (cell) syncCellElement(cell, x, y);
+    }
+
+    function placeTile(x, y) {
+      const key = tileKey(x, y);
+      if (state.selectedType === "eraser") {
+        delete state.grid.tiles[key];
+      } else {
+        const tile = {
+          type: state.selectedType,
+          system: state.selectedSystem,
+        };
+        if (state.selectedType === "valve") {
+          tile.label = "";
+        }
+        state.grid.tiles[key] = tile;
+      }
+      syncCell(x, y);
+    }
+
+    function openTileModal(x, y) {
+      const tile = state.grid.tiles[tileKey(x, y)];
+      if (!tile || !EDITABLE_TYPES.has(tile.type)) return;
+
+      state.editCell = { x, y };
+      document.getElementById("modal-title").textContent = `${tile.type} を編集 (${x}, ${y})`;
+      document.getElementById("edit-label").value = tile.label ?? "";
+      document.getElementById("edit-node-id").value = tile.nodeId ?? "";
+
+      const isValve = tile.type === "valve";
+      document.getElementById("field-valve-number").style.display = isValve ? "" : "none";
+      document.getElementById("field-semitones").style.display = isValve ? "" : "none";
+
+      if (isValve) {
+        document.getElementById("edit-valve-number").value =
+          tile.valveNumber != null ? String(tile.valveNumber) : "";
+        document.getElementById("edit-semitones").value =
+          tile.semitonesDown != null ? String(tile.semitonesDown) : "";
+      }
+
+      modalBackdrop.classList.add("open");
+      modalBackdrop.setAttribute("aria-hidden", "false");
+    }
+
+    function closeTileModal() {
+      modalBackdrop.classList.remove("open");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+      state.editCell = null;
+    }
+
+    function saveTileModal(e) {
+      e.preventDefault();
+      if (!state.editCell) return;
+      const { x, y } = state.editCell;
+      const tile = state.grid.tiles[tileKey(x, y)];
+      if (!tile) return;
+
+      const label = document.getElementById("edit-label").value.trim();
+      const nodeId = document.getElementById("edit-node-id").value.trim();
+
+      if (label) tile.label = label;
+      else delete tile.label;
+
+      if (nodeId) tile.nodeId = nodeId;
+      else delete tile.nodeId;
+
+      if (tile.type === "valve") {
+        const vn = document.getElementById("edit-valve-number").value;
+        if (vn) tile.valveNumber = Number(vn);
+        else delete tile.valveNumber;
+
+        const sd = document.getElementById("edit-semitones").value.trim();
+        if (sd !== "") tile.semitonesDown = Number(sd);
+        else delete tile.semitonesDown;
+      }
+
+      syncCell(x, y);
+      closeTileModal();
+    }
+
+    function applyGridSize() {
+      const cols = Math.max(1, Math.min(64, Number(inputCols.value) || 24));
+      const rows = Math.max(1, Math.min(64, Number(inputRows.value) || 12));
+      inputCols.value = String(cols);
+      inputRows.value = String(rows);
+      state.grid.cols = cols;
+      state.grid.rows = rows;
+      pruneTiles();
+      renderGrid();
+    }
+
+    function exportJson() {
+      state.meta.name = inputDocName.value || state.meta.name;
+      state.meta.baseLengthBb = Number(inputBaseLength.value) || 270;
+      const json = JSON.stringify(buildExportJson(), null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(state.meta.name || "horn-circuit").replace(/\s+/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importJson(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          loadFromJson(JSON.parse(reader.result));
+        } catch (err) {
+          alert("JSON の読み込みに失敗しました: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    gridEl.addEventListener("click", (e) => {
+      const cell = e.target.closest(".cell");
+      if (!cell) return;
+      placeTile(Number(cell.dataset.x), Number(cell.dataset.y));
+    });
+
+    gridEl.addEventListener("dblclick", (e) => {
+      const cell = e.target.closest(".cell");
+      if (!cell) return;
+      e.preventDefault();
+      openTileModal(Number(cell.dataset.x), Number(cell.dataset.y));
+    });
+
+    document.getElementById("btn-apply-size").addEventListener("click", applyGridSize);
+
+    tileListEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tile-btn");
+      if (btn) selectTileType(btn.dataset.type);
+    });
+
+    systemListEl.addEventListener("change", (e) => {
+      if (e.target.name === "system") selectSystem(e.target.value);
+    });
+
+    document.getElementById("btn-eraser").addEventListener("click", () => {
+      selectTileType("eraser");
+    });
+
+    document.querySelectorAll(".view-tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => setView(btn.dataset.view));
+    });
+
+    inputBaseLength.addEventListener("change", () => {
+      state.meta.baseLengthBb = Number(inputBaseLength.value) || 270;
+      inputGuideBaseLength.value = String(state.meta.baseLengthBb);
+      updateGuideTable();
+    });
+
+    inputGuideBaseLength.addEventListener("input", updateGuideTable);
+
+    document.getElementById("btn-export").addEventListener("click", exportJson);
+
+    document.getElementById("btn-import").addEventListener("click", () => {
+      document.getElementById("file-import").click();
+    });
+
+    document.getElementById("file-import").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) importJson(file);
+      e.target.value = "";
+    });
+
+    tileForm.addEventListener("submit", saveTileModal);
+    document.getElementById("modal-cancel").addEventListener("click", closeTileModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeTileModal();
+    });
+
+    inputCols.value = String(state.grid.cols);
+    inputRows.value = String(state.grid.rows);
+    inputDocName.value = state.meta.name;
+    inputBaseLength.value = String(state.meta.baseLengthBb);
+    inputGuideBaseLength.value = String(state.meta.baseLengthBb);
+
+    renderPalette();
+    renderGrid();
+
+    window.addEventListener("load", () => {
+      renderGuideFormulas();
+    });
+  </script>
+</body>
+</html>

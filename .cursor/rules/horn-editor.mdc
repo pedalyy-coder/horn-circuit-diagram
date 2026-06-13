@@ -14,13 +14,16 @@ alwaysApply: true
 ## データモデル
 
 - **`grid.tiles` が唯一の正（SSoT）**。エディターで直接操作するのはこれだけ
+- **MVP:** 1 キー `"x,y"` = 1 原子タイル（FC エディットモード同型）
+- **MVP 後（Phase 1b）:** 複合部品（`component` + フットプリント）と `pipe-run` を追加。詳細は HANDOFF §3
 - `nodes` / `edges` は `grid.tiles` の隣接関係から**エクスポート時に自動導出**する（手動編集しない）
 - `cross` タイルは N-S 軸と W-E 軸を独立した 2 エッジとして扱う
 
 ## 模式図と物理管長
 
 - **グリッド上の距離は模式図**。等間隔セルでデフォルメしてよい。現物の管長比に合わせない
-- **物理管長は数値プロパティ**（エッジ `length`、U字管 `detourLength`）。Phase 3 の音程計算入力
+- **音程は `meta.baseLengthBb` + バルブ半音（`valveNumber` lookup / `semitonesDown`）+ Phase 4 スライド** で計算。タイルに cm を散在させない
+- **`u-slide` は拓扑のみ**。`detourLength` は持たない（0 扱い）
 - 参照画像（`references/circuit-diagrams/`）も模式図。トポロジー検証用であり、ピクセル比は管長比ではない
 - バルブ外観位置は機種間で似るが、内部取り回し（1→2→3 / 3→2→1 等）はメーカーごとに異なる
 
@@ -34,7 +37,7 @@ alwaysApply: true
 | `corner-nw` | N, W |
 | `corner-se` | S, E |
 | `corner-sw` | S, W |
-| `valve` | W=入力, E=直進, S=迂回 |
+| `valve` | W=入力, E=直進, S=迂回 | 任意: `valveNumber` 1/2/3, `semitonesDown`（非標準） |
 | `u-slide` | N×2（左右） |
 | `cross` | N-S / W-E（独立） |
 | `source` | E |
@@ -48,12 +51,14 @@ alwaysApply: true
 ## 描画スタイル
 
 - **曲線なし**。直線と直角のみ
-- グリッドがはっきりしたゲーム風 UI
+- グリッドがはっきりしたゲーム風 UI（UX 参考: `references/stage-editor-ui/` — FC 方眼エディットモード）
 - タイルアイコンは SVG（インライン）で描画
 
 ## MVP スコープ外（実装しない）
 
 - プレイヤー（バルブ操作・音高再生）→ Phase 2
-- 管長計算・音高表示エンジン → Phase 3
+- 管長計算・音高表示エンジン → Phase 3（`baseLengthBb` + バルブ半音）
+- スライド長ガイド（公式説明・可視化）→ `index.html` タブ実装済み
 - レバー定義エディター → Phase 4
 - バルブの向き回転 → Phase 2
+- マクロ配置・複合部品（`component`）・`pipe-run` → Phase 1b（MVP 後 Step 11–13）
