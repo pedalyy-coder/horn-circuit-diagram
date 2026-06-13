@@ -12,6 +12,7 @@
 |--------|------|
 | **MVP Step** | エディター実装（下表 Phase 1 の 1–10、Phase 1b の 11–13） |
 | **ガイド Step** | スライド長ガイドタブ（`#slide-guide`、HANDOFF §3） |
+| **Phase 3 Step** | 音高エンジン・ABC 五線譜（下表 Phase 3 の 1–6） |
 
 同じ番号でも意味が異なる（例: MVP Step 6 = SVG アイコン、ガイド Step 6 = 採用 f）。**文書では接頭辞付き表記を使う。**
 
@@ -24,7 +25,7 @@
 | **1 (MVP)** | グリッドエディター + JSON エクスポート/インポート + スライド長ガイド | 着手済（ガイド完了・エディター MVP Step 5/6/9 残） |
 | **1b** | マクロ配置・複合部品・pipe-run（MVP Step 11–13） | 未着手 |
 | **2** | JSON を読み込んでバルブ操作できるプレイヤー | 未着手 |
-| **3** | 管長計算・音高表示エンジン（`baseLengthBb` + 採用 f + スライド） | 未着手 |
+| **3** | 管長→周波数（Hz）・音高換算・ABC 五線譜（記譜＋実音） | 未着手 |
 | **4** | レバー定義エディター・スライドアジャスター | 未着手 |
 
 ---
@@ -65,6 +66,25 @@
 
 ---
 
+## Phase 3 — 音高エンジン・譜面表示
+
+**前提:** 有効管長は `effectiveLength()` / 採用 f（HANDOFF §3）。ガイド Step 7–9 で成り行き・倍音の**セント換算**は実装済み。本 Phase で **Hz までつなぎ、譜面 UI を載せる**。
+
+| Phase 3 Step | タスク | 状態 | 備考 |
+|--------------|--------|------|------|
+| 1 | 有効管長 L + 倍音次数 h → 発音周波数 Hz | 未着手 | 閉管近似 `f_h = h·v/(2L)` 等。`meta` の基準音・管長スケールと接続 |
+| 2 | Hz ↔ MIDI / 音名 / セント（音高換算） | 部分 | ガイドのセント表記・`harmonicCents` は既存。エディター全体の API 化は未 |
+| 3 | 運指・ルート状態から「今の音」を算出 | 未着手 | ON バルブ + F 管 + Phase 4 スライド → L → Hz → 音名 |
+| 4 | **ABC 記譜** → 五線譜描画（**abcjs**） | 未着手 | MVP は CDN 想定（npm 禁止）。実装参考: **`music-studio`** |
+| 5 | **移調記譜と実音の両表示** | 未着手 | ホルン等: 記譜（例: F 調記譜）とコンサートピッチを並記。移調ルールは `meta` / 楽器プリセット |
+| 6 | ガイド・エディターへの統合 UI | 未着手 | タブまたはパネル。Hz / 音名 / 五線譜（記譜・実音）の同期更新 |
+
+**完了の目安:** 管長と倍音次数（または運指から導いた L）から **発音 Hz** が出せ、**ABC → 五線譜**で **記譜音と実音** の両方を見られる。
+
+**参照実装（別リポジトリ）:** [`music-studio`](../../music-studio/) — `abcjs` 描画（`components/lab/AbcEditor.tsx`, `NotationPreview`）、移調（`lib/instrument-rules.ts` の `TRANSPOSITION_STRIP` / `visualTranspose`）。本プロジェクトは単一 HTML・バニラ JS の制約に合わせて移植方針を決める。
+
+---
+
 ## 未決事項（HANDOFF.md §8 より）
 
 | # | 論点 | 推奨案 | 優先度 | 決定状況 |
@@ -78,6 +98,8 @@
 | 7 | 部品粒度 | MVP は原子タイル。MVP 後 MVP Step 11–13 で複合部品 | Phase 1b | **方針決定** |
 | 8 | 複合部品 `componentKind` | まず valve-with-slide | Phase 1b | 未決 |
 | 9 | `pipe-run` 導出 | エクスポート時に原子タイルへ展開 | Phase 1b | 未決 |
+| 10 | Phase 3 の abcjs 導入 | MVP 制約下は **CDN**（`index.html` 1 ファイル）。`music-studio` の npm 構成は参考のみ | Phase 3 | 未決 |
+| 11 | 移調記譜の正本 | 記譜キー（例: F ホルン）と `baseMidiNoteBb` / 実音の対応を `meta` に持つ | Phase 3 | 未決 |
 
 ---
 
@@ -86,7 +108,8 @@
 | テーマ | 参照 |
 |--------|------|
 | プレイヤー（バルブ操作・音高再生） | HANDOFF.md §10 |
-| 管長計算・音高表示エンジン | HANDOFF.md §3（3 層モデル）、プロトタイプ HTML |
+| 管長計算・音高・譜面 | HANDOFF §3、**Phase 3 Step 1–6**（L+倍音→Hz、ABC 五線譜、記譜/実音） |
+| ABC 五線譜・移調記譜 | Phase 3 Step 4–5。参考: **`music-studio`**（abcjs、`instrument-rules.ts`） |
 | スライド長ガイド | `index.html` タブ（**ガイド Step** 1–9、KaTeX、微増 UI）。正本: HANDOFF §3「3 バルブ金管スライド長導出」 |
 | MVP エディター残件 | **MVP Step 5** ドラッグ、**MVP Step 6** SVG、**MVP Step 9** edges BFS | 
 | レバー定義エディター | HANDOFF.md §8 #4 |
@@ -111,3 +134,4 @@
 | ステージエディター UI 参考 | [`references/stage-editor-ui/`](../references/stage-editor-ui/)（Git 管理） |
 | プロトタイプ素案 | `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore） |
 | 壁打ち文脈 | `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`（gitignore） |
+| ABC 五線譜・移調（別プロジェクト） | [`music-studio`](../../music-studio/) — abcjs、Spotlight Lab / `lib/instrument-rules.ts` |

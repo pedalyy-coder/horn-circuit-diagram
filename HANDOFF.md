@@ -326,6 +326,8 @@ FC ステージエディター（`references/stage-editor-ui/`）は **1 マス 
 | 7 | 複合部品の `componentKind` 一覧 | まず `valve-with-slide`。追加は参照画像から | MVP 後 Step 12 |
 | 8 | `pipe-run` の導出 | エクスポート時に `pipe-h`×span へ展開 | MVP 後 Step 13 |
 | 9 | 複合部品の部分削除 | 装置単位削除のみ（MVP 後初期） | MVP 後 |
+| 10 | Phase 3 の abcjs 導入 | MVP 制約下は **CDN**（`index.html` 1 ファイル）。`music-studio` は参考 | Phase 3 |
+| 11 | 移調記譜の正本 | 記譜キー（例: F ホルン）と `baseMidiNoteBb` / 実音を `meta` に持つ | Phase 3 |
 
 ---
 
@@ -358,11 +360,28 @@ Step 13. 直管ラン type: "pipe-run" + span
 
 | Phase | 内容 |
 |-------|------|
-| **1 (MVP)** | グリッドエディター + JSON エクスポート/インポート（**原子タイルのみ**） |
-| **1b** | マクロ配置・複合部品・pipe-run（Step 11–13） |
+| **1 (MVP)** | グリッドエディター + JSON エクスポート/インポート + スライド長ガイド（**原子タイルのみ**） |
+| **1b** | マクロ配置・複合部品・pipe-run（MVP Step 11–13） |
 | **2** | JSON を読み込んでバルブ操作できるプレイヤー |
-| **3** | 管長計算・音高表示エンジン（`baseLengthBb` + 採用 f + スライド。プロトタイプ HTML の UI 参考） |
+| **3** | **管長 → 周波数（Hz）**・音高換算・**ABC 五線譜**（**移調記譜 + 実音**）。詳細 Step は [`docs/backlog.md`](docs/backlog.md) Phase 3 |
 | **4** | レバー定義エディター・**スライドアジャスター**（層 2: 連続微調整） |
+
+### Phase 3 — 音高エンジン・譜面表示（概要）
+
+**前提:** `effectiveLength()` / 採用 f（§3）。ガイド Step 7–9 のセント換算は実装済み。
+
+| Phase 3 Step | 内容 |
+|--------------|------|
+| 1 | 有効管長 L + 倍音次数 h → 発音 Hz（`f_h ≈ h·v/(2L)` 等） |
+| 2 | Hz ↔ MIDI / 音名 / セント（ガイドの換算を API 化） |
+| 3 | 運指・ルート → L → Hz |
+| 4 | ABC 記譜 → 五線譜（**abcjs**、MVP は CDN） |
+| 5 | **記譜音とコンサートピッチの両表示**（ホルン等の移調記譜） |
+| 6 | エディター / ガイドへの統合 UI |
+
+**完了の目安:** 管長と倍音次数から **Hz** が出せ、ABC 五線譜で **記譜と実音** を並べて表示できる。
+
+**参照:** 兄弟リポジトリ **`music-studio`**（abcjs 描画、`lib/instrument-rules.ts` 移調）。本 repo は単一 HTML・バニラ JS。
 
 ---
 
@@ -371,7 +390,11 @@ Step 13. 直管ラン type: "pipe-run" + span
 - 試作 HTML シミュレーター: `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore・ローカルのみ）
   - 壁打ち文脈: `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`
   - `instrumentMaster` の JSON 構造が実装済み
-  - 対数音高計算エンジンが Phase 3 の移植元
+  - 対数音高計算エンジンが Phase 3 の移植元候補
+- **ABC 五線譜・移調（別リポジトリ）:** `music-studio/`（ sibling プロジェクト）
+  - **abcjs** 描画: `components/lab/AbcEditor.tsx`, `NotationPreview`
+  - 移調: `lib/instrument-rules.ts`（`TRANSPOSITION_STRIP` / `visualTranspose`）
+  - 本 repo は npm 不可 → Phase 3 では abcjs **CDN** 移植を検討
 - 回路図参照画像: `references/circuit-diagrams/`（22 枚、デフォルメした模式図）
   - トポロジー・接続パターンの検証用。画面上の距離は現物管長比ではない
   - 例: Alexander 103, Alexander 301, プラーガーシステム B ほか
