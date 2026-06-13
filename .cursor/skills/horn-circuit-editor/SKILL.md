@@ -145,4 +145,5 @@ const SYSTEM_COLORS = {
 - 外部リンク集: [`references/external-links.md`](references/external-links.md)
 - GUI エディタ参考: [`references/gui-editors.md`](references/gui-editors.md)
 - 回路図参照画像: [`references/circuit-diagrams/`](../../references/circuit-diagrams/)
-- プロトタイプ素案: `sketches/ui-drafts/`（gitignore）
+- プロトタイプ素案: `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore）
+- 壁打ち文脈: `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`（gitignore）

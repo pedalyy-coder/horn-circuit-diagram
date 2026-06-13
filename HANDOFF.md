@@ -228,7 +228,8 @@ Step 10. JSON インポート（読み込み）
 
 ## 11. 参考資料
 
-- 試作 HTML シミュレーター: `gemini-code-1781259155833.html`（場所を確認すること）
+- 試作 HTML シミュレーター: `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore・ローカルのみ）
+  - 壁打ち文脈: `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`
   - `instrumentMaster` の JSON 構造が実装済み
   - 対数音高計算エンジンが Phase 3 の移植元
 - 回路図参照画像: `references/circuit-diagrams/`（22 枚、デフォルメした模式図）

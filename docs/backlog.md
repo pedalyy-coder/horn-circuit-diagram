@@ -4,6 +4,8 @@
 
 **更新方針:** フェーズ完了時・決定事項が増えたタイミングで本ファイルを更新する。
 
+**新スレッド開始:** [`NEW_THREAD_PROMPT.md`](NEW_THREAD_PROMPT.md) を冒頭に貼り、前スレッドの申し送り（`docs/handoffs/YYYY-MM-DD.md`）を続けて貼る。
+
 ---
 
 ## フェーズ構成
@@ -12,7 +14,7 @@
 |-------|------|------|
 | **1 (MVP)** | グリッドエディター + JSON エクスポート/インポート | 未着手 |
 | **2** | JSON を読み込んでバルブ操作できるプレイヤー | 未着手 |
-| **3** | 管長計算・音高表示エンジン（gemini 試作 HTML から移植） | 未着手 |
+| **3** | 管長計算・音高表示エンジン（`gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html` から移植） | 未着手 |
 | **4** | レバー定義エディター・スライドアジャスター | 未着手 |
 
 ---
@@ -52,7 +54,7 @@
 | テーマ | 参照 |
 |--------|------|
 | プレイヤー（バルブ操作・音高再生） | HANDOFF.md §10 |
-| 管長計算・音高表示エンジン | HANDOFF.md §11（gemini 試作 HTML の移植元） |
+| 管長計算・音高表示エンジン | `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（HANDOFF.md §11） |
 | レバー定義エディター | HANDOFF.md §8 #4 |
 | スライドアジャスター | HANDOFF.md §10 Phase 4 |
 | バルブの向き回転 | HANDOFF.md §8 #6 |
@@ -64,9 +66,12 @@
 
 | 資料 | 場所 |
 |-----|------|
+| 新スレッド開始プロンプト | [`docs/NEW_THREAD_PROMPT.md`](NEW_THREAD_PROMPT.md) |
+| スレッド申し送り | `docs/handoffs/YYYY-MM-DD.md`（gitignore） |
 | 設計合意（正本） | [`HANDOFF.md`](../HANDOFF.md) |
 | 実装ガイド（エージェント用） | [`.cursor/skills/horn-circuit-editor/SKILL.md`](../.cursor/skills/horn-circuit-editor/SKILL.md) |
 | 楽器メーカー・音程計算リンク集 | [`.cursor/skills/horn-circuit-editor/references/external-links.md`](../.cursor/skills/horn-circuit-editor/references/external-links.md) |
 | GUI エディタ参考情報 | [`.cursor/skills/horn-circuit-editor/references/gui-editors.md`](../.cursor/skills/horn-circuit-editor/references/gui-editors.md) |
 | 回路図参照画像 | [`references/circuit-diagrams/`](../references/circuit-diagrams/) |
-| プロトタイプ素案 | `sketches/ui-drafts/`（gitignore） |
+| プロトタイプ素案 | `sketches/ui-drafts/gemini-Prototype_StaticHTMLCSS_2026-06-12_1900.html`（gitignore） |
+| 壁打ち文脈 | `sketches/ui-drafts/gemini-DevelopmentContext_2026-06-12_1913.md`（gitignore） |

@@ -1,6 +1,9 @@
 # プロトタイプスケッチ・素案（ローカル管理のみ）
 /sketches/
 
+# スレッド申し送り（ローカル作業メモ）
+/docs/handoffs/
+
 # Cursor ローカル設定（skills / rules のみリポジトリ共有）
 .cursor/*
 !.cursor/skills/
