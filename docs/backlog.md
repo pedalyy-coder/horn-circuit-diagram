@@ -22,7 +22,7 @@
 
 | Phase | 内容 | 状態 |
 |-------|------|------|
-| **1 (MVP)** | グリッドエディター + JSON エクスポート/インポート + スライド長ガイド | 着手済（ガイド完了・エディター MVP Step 6/9 残） |
+| **1 (MVP)** | グリッドエディター + JSON エクスポート/インポート + スライド長ガイド | 着手済（ガイド完了・エディター MVP Step 9 残） |
 | **1b** | マクロ配置・複合部品・pipe-run（MVP Step 11–13） | 未着手 |
 | **2** | JSON を読み込んでバルブ操作できるプレイヤー | 未着手 |
 | **3** | 管長→周波数（Hz）・音高換算・ABC 五線譜（記譜＋実音） | 未着手 |
@@ -39,7 +39,7 @@
 | 3 | グリッド表示（クリックでセル塗り） | 完了 | |
 | 4 | パレット UI + system 色選択 | 完了 | JS 生成・state 同期 |
 | 5 | ドラッグ対応 | 完了 | mousedown/mousemove/mouseup で連続塗り |
-| 6 | タイル SVG アイコン描画 | 未着手 | 直線・直角のみ |
+| 6 | タイル SVG アイコン描画 | 完了 | インライン SVG（直線・直角のみ） |
 | 7 | バルブ/スライドのポップアップ編集 | 完了 | label, valveNumber, semitonesDown。u-slide はトポロジーのみ |
 | 8 | JSON エクスポート（tiles + meta + nodes） | 完了 | deriveNetlist（nodes）。edges は空配列 |
 | 9 | ネットリスト自動導出ロジック | 部分完了 | nodes 導出済。edges BFS は MVP Step 9 続き |
@@ -111,7 +111,7 @@
 | 管長計算・音高・譜面 | HANDOFF §3、**Phase 3 Step 1–6**（L+倍音→Hz、ABC 五線譜、記譜/実音） |
 | ABC 五線譜・移調記譜 | Phase 3 Step 4–5。参考: **`music-studio`**（abcjs、`instrument-rules.ts`） |
 | スライド長ガイド | `index.html` タブ（**ガイド Step** 1–9、KaTeX、微増 UI）。正本: HANDOFF §3「3 バルブ金管スライド長導出」 |
-| MVP エディター残件 | **MVP Step 6** SVG、**MVP Step 9** edges BFS | 
+| MVP エディター残件 | **MVP Step 9** edges BFS | 
 | レバー定義エディター | HANDOFF.md §8 #4 |
 | スライドアジャスター | HANDOFF.md §10 Phase 4 |
 | バルブの向き回転 | HANDOFF.md §8 #6 |
