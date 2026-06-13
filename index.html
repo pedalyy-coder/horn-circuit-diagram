@@ -917,6 +917,22 @@
 
     const PORT_XY = { W: [2, 24], E: [46, 24], N: [24, 2], S: [24, 46] };
 
+    const NODE_TYPES = new Set(["valve", "u-slide", "source", "sink"]);
+    const CONDUIT_TYPES = new Set(["pipe-h", "pipe-v", "corner-ne", "corner-nw", "corner-se", "corner-sw", "cross"]);
+
+    const PORT_DELTA = { W: [-1, 0], E: [1, 0], N: [0, -1], S: [0, 1] };
+    const OPPOSITE_PORT = { W: "E", E: "W", N: "S", S: "N" };
+
+    const CONDUIT_ROUTES = {
+      "pipe-h": { W: "E", E: "W" },
+      "pipe-v": { N: "S", S: "N" },
+      "corner-ne": { N: "E", E: "N" },
+      "corner-nw": { N: "W", W: "N" },
+      "corner-se": { S: "E", E: "S" },
+      "corner-sw": { S: "W", W: "S" },
+      "cross": { W: "E", E: "W", N: "S", S: "N" },
+    };
+
     const SVG_NS = "http://www.w3.org/2000/svg";
 
     const TILE_STROKE = {
@@ -1304,12 +1320,11 @@
     }
 
     function deriveNodes(tilesArray) {
-      const nodeTypes = new Set(["valve", "u-slide", "source", "sink"]);
       return tilesArray
-        .filter((t) => nodeTypes.has(t.type))
+        .filter((t) => NODE_TYPES.has(t.type))
         .map((t) => {
           const node = {
-            id: t.nodeId || `${t.type}_${t.x}_${t.y}`,
+            id: nodeIdForTile(t),
             type: t.type,
           };
           if (t.label) node.label = t.label;
@@ -1321,16 +1336,158 @@
         });
     }
 
-    function deriveNetlist(tilesArray) {
+    function nodeIdForTile(t) {
+      return t.nodeId || `${t.type}_${t.x}_${t.y}`;
+    }
+
+    function buildTileMap(tilesArray) {
+      const map = new Map();
+      for (const t of tilesArray) {
+        map.set(tileKey(t.x, t.y), t);
+      }
+      return map;
+    }
+
+    function hasPort(type, port) {
+      return TILE_PORTS[type]?.includes(port) ?? false;
+    }
+
+    function isNodeType(type) {
+      return NODE_TYPES.has(type);
+    }
+
+    function isConduitType(type) {
+      return CONDUIT_TYPES.has(type);
+    }
+
+    function outwardPorts(type) {
+      const ports = TILE_PORTS[type] || [];
+      const seen = new Set();
+      const result = [];
+      for (const p of ports) {
+        if (!seen.has(p)) {
+          seen.add(p);
+          result.push(p);
+        }
+      }
+      return result;
+    }
+
+    function inGridBounds(x, y, cols, rows) {
+      return x >= 0 && y >= 0 && x < cols && y < rows;
+    }
+
+    function traceConduit(tileMap, x, y, entryPort, cols, rows, visited) {
+      const visitKey = `${x},${y},${entryPort}`;
+      if (visited.has(visitKey) || visited.size >= cols * rows) return null;
+      visited.add(visitKey);
+
+      const tile = tileMap.get(tileKey(x, y));
+      if (!tile || !isConduitType(tile.type)) return null;
+
+      const exitPort = CONDUIT_ROUTES[tile.type]?.[entryPort];
+      if (!exitPort) return null;
+
+      const [dx, dy] = PORT_DELTA[exitPort];
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!inGridBounds(nx, ny, cols, rows)) return null;
+
+      const neighbor = tileMap.get(tileKey(nx, ny));
+      if (!neighbor) return null;
+
+      const neighborEntryPort = OPPOSITE_PORT[exitPort];
+
+      if (isNodeType(neighbor.type)) {
+        if (!hasPort(neighbor.type, neighborEntryPort)) return null;
+        return { tile: neighbor, port: neighborEntryPort };
+      }
+
+      if (isConduitType(neighbor.type)) {
+        return traceConduit(tileMap, nx, ny, neighborEntryPort, cols, rows, visited);
+      }
+
+      return null;
+    }
+
+    function undirectedEdgeKey(from, fromPort, to, toPort) {
+      const a = `${from}|${fromPort}`;
+      const b = `${to}|${toPort}`;
+      return a < b ? `${a}|${b}` : `${b}|${a}`;
+    }
+
+    function deriveEdges(tilesArray, cols, rows) {
+      const tileMap = buildTileMap(tilesArray);
+      const seen = new Set();
+      const edges = [];
+
+      for (const startTile of tilesArray) {
+        if (!isNodeType(startTile.type)) continue;
+        const { x, y } = startTile;
+
+        for (const port of outwardPorts(startTile.type)) {
+          const [dx, dy] = PORT_DELTA[port];
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inGridBounds(nx, ny, cols, rows)) continue;
+
+          const neighbor = tileMap.get(tileKey(nx, ny));
+          if (!neighbor) continue;
+
+          let endTile;
+          let endPort;
+
+          if (isNodeType(neighbor.type)) {
+            endPort = OPPOSITE_PORT[port];
+            if (!hasPort(neighbor.type, endPort)) continue;
+            endTile = neighbor;
+          } else if (isConduitType(neighbor.type)) {
+            const result = traceConduit(
+              tileMap,
+              nx,
+              ny,
+              OPPOSITE_PORT[port],
+              cols,
+              rows,
+              new Set()
+            );
+            if (!result) continue;
+            endTile = result.tile;
+            endPort = result.port;
+          } else {
+            continue;
+          }
+
+          const from = nodeIdForTile(startTile);
+          const to = nodeIdForTile(endTile);
+          const uKey = undirectedEdgeKey(from, port, to, endPort);
+          if (seen.has(uKey)) continue;
+          seen.add(uKey);
+
+          edges.push({ from, fromPort: port, to, toPort: endPort, length: 0 });
+        }
+      }
+
+      edges.sort((a, b) => {
+        if (a.from !== b.from) return a.from.localeCompare(b.from);
+        if (a.fromPort !== b.fromPort) return a.fromPort.localeCompare(b.fromPort);
+        if (a.to !== b.to) return a.to.localeCompare(b.to);
+        return a.toPort.localeCompare(b.toPort);
+      });
+
+      return edges;
+    }
+
+    function deriveNetlist(tilesArray, cols, rows) {
       return {
         nodes: deriveNodes(tilesArray),
-        edges: [],
+        edges: deriveEdges(tilesArray, cols, rows),
       };
     }
 
     function buildExportJson() {
       const tiles = tilesToArray();
-      const { nodes, edges } = deriveNetlist(tiles);
+      const { nodes, edges } = deriveNetlist(tiles, state.grid.cols, state.grid.rows);
       return {
         meta: {
           ...state.meta,
