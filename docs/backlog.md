@@ -4,7 +4,7 @@
 
 **更新方針:** フェーズ完了時・決定事項が増えたタイミングで本ファイルを更新する。
 
-**新スレッド開始:** [`NEW_THREAD_PROMPT.md`](NEW_THREAD_PROMPT.md) を冒頭に貼り、前スレッドの申し送り（`docs/handoffs/YYYY-MM-DD.md`）を続けて貼る。
+**新スレッド開始:** [`NEW_THREAD_PROMPT.md`](NEW_THREAD_PROMPT.md) を冒頭に貼り、前スレッドの申し送り（`docs/handoffs/YYYY-MM-DD-nn.md`）を続けて貼る。命名規則は [`handoffs/README.md`](handoffs/README.md)。
 
 ### Step 番号の読み方
 
@@ -102,7 +102,7 @@
 | 資料 | 場所 |
 |-----|------|
 | 新スレッド開始プロンプト | [`docs/NEW_THREAD_PROMPT.md`](NEW_THREAD_PROMPT.md) |
-| スレッド申し送り | `docs/handoffs/YYYY-MM-DD.md`（gitignore） |
+| スレッド申し送り | `docs/handoffs/YYYY-MM-DD-nn.md`（本文 gitignore。[`handoffs/README.md`](handoffs/README.md) は Git 管理） |
 | 設計合意（正本） | [`HANDOFF.md`](../HANDOFF.md) |
 | 実装ガイド（エージェント用） | [`.cursor/skills/horn-circuit-editor/SKILL.md`](../.cursor/skills/horn-circuit-editor/SKILL.md) |
 | 楽器メーカー・音程計算リンク集 | [`.cursor/skills/horn-circuit-editor/references/external-links.md`](../.cursor/skills/horn-circuit-editor/references/external-links.md) |

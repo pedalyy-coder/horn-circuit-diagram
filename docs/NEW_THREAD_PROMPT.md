@@ -3,8 +3,9 @@
 > **使い方**
 >
 > 1. 新しいチャットを開き、**このファイルの内容を冒頭に貼り付ける**。
-> 2. **直後に**、前スレッド終了時に保存した申し送り（`docs/handoffs/YYYY-MM-DD.md` の全文）を貼り付ける。
+> 2. **直後に**、前スレッド終了時に保存した申し送り（`docs/handoffs/YYYY-MM-DD-nn.md` の全文）を貼り付ける。
 >    - 申し送りがない初回は、手順 3 の会話だけでスコープを決める。
+>    - 同日に複数スレッドがある場合は **通し番号 `nn` を増やして新規ファイル**（上書きしない）。詳細は [`handoffs/README.md`](handoffs/README.md)。
 > 3. AI は **`git log` / `git status` / [`backlog.md`](backlog.md) / [`HANDOFF.md`](../HANDOFF.md)** を読み、申し送りと突き合わせて **`## このスレッドの目的`** を提案する。ユーザーと合意してから作業開始。
 >
 > 設計の正本は **HANDOFF / git / backlog**。申し送りは索引・事実・次の前提の補足。
@@ -25,7 +26,7 @@
 
 ## 前スレッド参照
 
-> 申し送りファイル（`docs/handoffs/YYYY-MM-DD.md`）の内容で上書きする。空欄のまま貼らない。
+> 申し送りファイル（`docs/handoffs/YYYY-MM-DD-nn.md`）の内容で上書きする。空欄のまま貼らない。
 
 ### 概要
 
@@ -60,7 +61,7 @@
 | 2 | [`docs/backlog.md`](backlog.md) | Phase / Step / 未決事項 |
 | 3 | `git log --oneline -10` | 直近の事実（コミット履歴） |
 | 4 | [`.cursor/skills/horn-circuit-editor/SKILL.md`](../.cursor/skills/horn-circuit-editor/SKILL.md) | 実装手順（Step 1–10） |
-| 5 | 申し送り `docs/handoffs/YYYY-MM-DD.md` | 前スレッドの補足・前提 |
+| 5 | 申し送り `docs/handoffs/YYYY-MM-DD-nn.md` | 前スレッドの補足・前提（[`handoffs/README.md`](handoffs/README.md)） |
 
 **常時適用（自動）:** [`.cursor/rules/horn-editor.mdc`](../.cursor/rules/horn-editor.mdc)
 
@@ -106,18 +107,18 @@
 - [ ] 予定した作業は完了したか（または次スレッドへ明示的に送ったか）
 - [ ] `backlog.md` の Step 状態を更新すべきか
 - [ ] `HANDOFF.md` に追記すべき合意・未決論点はないか
-- [ ] **申し送りを `docs/handoffs/YYYY-MM-DD.md` に書き出したか**（今日の日付）
+- [ ] **申し送りを `docs/handoffs/YYYY-MM-DD-nn.md` に書き出したか**（今日の日付 + その日の次の通し番号）
 
 ### 申し送りの出力（AI 向け）
 
 ユーザーが「**申し送りを出力して**」と依頼したら:
 
 1. **チャットには要約だけ**返す（詳細はファイルへ）
-2. **`docs/handoffs/YYYY-MM-DD.md` にマークダウン全文を書き込む**（同日に再出力する場合は上書き）
+2. **`docs/handoffs/YYYY-MM-DD-nn.md` にマークダウン全文を書き込む**（**新規作成**。同日の最大 `nn` + 1。既存ファイルは上書きしない）
 3. ファイル内容は下記テンプレに従う。コミット表は **`git log` の事実のみ**。推測で実装を再説明しない
 
 ```markdown
-# 申し送り — YYYY-MM-DD
+# 申し送り — YYYY-MM-DD-nn
 
 ## このスレッドの目的
 
