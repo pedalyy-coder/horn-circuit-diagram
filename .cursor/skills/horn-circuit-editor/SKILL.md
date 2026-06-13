@@ -86,7 +86,7 @@ const state = {
 1. valve / u-slide / source / sink → nodes に登録
 2. 隣接ポートが向き合う場合 → pipe-h / corner-* を BFS で辿りエッジ生成
 3. cross → N-S 軸・W-E 軸を独立エッジ
-4. エッジ `length` は拓扑用（既定 0）。音程は Phase 3 で `meta.baseLengthBb` + バルブ半音から計算
+4. エッジ `length` はトポロジー用（既定 0）。音程は Phase 3 で `meta.baseLengthBb` + 採用 f から計算
 ```
 
 ### Step 10: JSON インポート
@@ -141,19 +141,29 @@ const SYSTEM_COLORS = {
 ## 音程定数（Phase 3 入力）
 
 ```js
-const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };  // valveNumber → 下げる半音数
+const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };  // 名目半音（ラベル・説明用）
+const VALVE_F_ADOPTED = { 1: 0.1241, 2: 0.0602, 3: 0.1997 }; // 回路図・加算長の正本（微増 UI で実行時更新）
 const semitoneFraction = (n) => Math.pow(2, n / 12) - 1;
-// 参考加算 cm = baseLengthBb * semitoneFraction(semitonesDown ?? VALVE_SEMITONES[valveNumber])
+// 加算 cm = baseLengthBb * adoptedFraction(valveNumber)
+// adoptedFraction(v) = semitoneFraction(n) + slide12MicroPct[v]/100 （v=1,2。3 番は f(4)−f₂）
 ```
 
-- `u-slide`: 拓扑のみ。`detourLength` は 0 扱い
+- **採用 f 導出**: HANDOFF §3「3 バルブ金管スライド長導出（代表理論）」— 1+2 GEOMEAN 折衷、3 番は 2+3=4 半音錨
+- **`meta.slide12MicroPct`**: `{ "1": 0.16, "2": 0.07 }`（% ポイント）。エクスポート/インポートで `VALVE_F_ADOPTED` 再計算
+- **スライド長ガイド**（`#slide-guide`）: Step 1–9。Step 6 微増 UI — 長さ 0.1% / セント 2¢
+- `u-slide`: トポロジーのみ。`detourLength` は 0 扱い
 - 微調整: Phase 4 スライドアジャスター。大きな差: 模式図に部品追加 + `semitonesDown`
 
 ## JSON スキーマ（詳細は HANDOFF.md §5）
 
 ```jsonc
 {
-  "meta": { "name": "", "baseLengthBb": 270, "baseMidiNoteBb": 46 },
+  "meta": {
+    "name": "",
+    "baseLengthBb": 270,
+    "baseMidiNoteBb": 46,
+    "slide12MicroPct": { "1": 0.16, "2": 0.07 }
+  },
   "grid": {
     "cols": 24, "rows": 12, "cellSize": 48,
     "tiles": [

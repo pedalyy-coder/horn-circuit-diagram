@@ -22,8 +22,8 @@ alwaysApply: true
 ## 模式図と物理管長
 
 - **グリッド上の距離は模式図**。等間隔セルでデフォルメしてよい。現物の管長比に合わせない
-- **音程は `meta.baseLengthBb` + バルブ半音（`valveNumber` lookup / `semitonesDown`）+ Phase 4 スライド** で計算。タイルに cm を散在させない
-- **`u-slide` は拓扑のみ**。`detourLength` は持たない（0 扱い）
+- **音程は `meta.baseLengthBb` + 採用 f（`VALVE_F_ADOPTED` / `slide12MicroPct`）+ Phase 4 スライド** で計算。タイルに cm を散在させない
+- **`u-slide` はトポロジーのみ**。`detourLength` は持たない（0 扱い）
 - 参照画像（`references/circuit-diagrams/`）も模式図。トポロジー検証用であり、ピクセル比は管長比ではない
 - バルブ外観位置は機種間で似るが、内部取り回し（1→2→3 / 3→2→1 等）はメーカーごとに異なる
 
@@ -57,7 +57,7 @@ alwaysApply: true
 ## MVP スコープ外（実装しない）
 
 - プレイヤー（バルブ操作・音高再生）→ Phase 2
-- 管長計算・音高表示エンジン → Phase 3（`baseLengthBb` + バルブ半音）
+- 管長計算・音高表示エンジン → Phase 3（`baseLengthBb` + 採用 f）
 - スライド長ガイド（公式説明・可視化）→ `index.html` タブ実装済み
 - レバー定義エディター → Phase 4
 - バルブの向き回転 → Phase 2

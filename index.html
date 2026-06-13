@@ -325,18 +325,145 @@
 
     .guide-table td.num { font-family: ui-monospace, monospace; }
 
-    .guide-meta-row {
+    .guide-phase {
+      font-size: 0.75rem;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e94560;
+      margin: 28px 0 12px;
+      max-width: 800px;
+    }
+
+    .guide-phase:first-of-type { margin-top: 0; }
+
+    .guide-base-row {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
+      margin: 12px 0;
       flex-wrap: wrap;
     }
 
-    .guide-meta-row label {
+    .guide-base-row label {
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    .guide-base-row input[type="number"] {
+      width: 5.5rem;
+    }
+
+    .threshold-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .threshold-label {
+      min-width: 11rem;
+      font-size: 13px;
+      color: #c8c8d8;
+    }
+
+    .cent-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cent-stepper button {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      background: #0f3460;
+      border: 1px solid #533483;
+      color: #e8e8e8;
+      border-radius: 4px;
+    }
+
+    .cent-stepper button:hover {
+      background: #533483;
+    }
+
+    .cent-stepper .cent-value {
+      min-width: 2.5rem;
+      text-align: right;
+      font-family: ui-monospace, monospace;
+      font-size: 14px;
+    }
+
+    .guide-table td.cents-cell {
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .tag-nonrec {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #533483;
+      color: #e8e8e8;
+      margin-left: 4px;
+    }
+
+    .micro-valve-block {
+      border: 1px solid #0f3460;
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      background: #0f3460;
+    }
+
+    .micro-valve-block h3 {
+      margin: 0 0 10px;
+      font-size: 0.9rem;
+      color: #7b5ea7;
+    }
+
+    .micro-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .micro-row .micro-label {
+      min-width: 4.5rem;
+      color: #a0a0b0;
+    }
+
+    .micro-stepper button {
+      width: 28px;
+      height: 28px;
+    }
+
+    .micro-result {
+      color: #888;
+      font-size: 12px;
+      min-width: 8rem;
+    }
+
+    .micro-mm {
+      color: #e94560;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+    }
+
+    .micro-ratio-hint {
+      margin: 8px 0 0;
+      font-size: 11px;
+      color: #888;
+      line-height: 1.5;
     }
 
     .layer-diagram {
@@ -485,20 +612,16 @@
     <div id="slide-guide" aria-label="スライド長ガイド">
       <h1>スライド長ガイド</h1>
       <p class="intro">
-        バルブスライドの名目音程シフトは 12 平均律から導出します。
-        模式図の <code>u-slide</code> は拓扑のみ（<code>detourLength</code> は 0 扱い）。
-        参考 cm は <strong>基準管長</strong> からの表示専用です。微調整は Phase 4 スライドアジャスター、大きな差は部品追加で対応します。
+        導出は <strong>相対（無次元 f）</strong> → <strong>基準管長を入れて実長化</strong> の 2 段階です。
+        模式図の <code>u-slide</code> はトポロジーのみ（<code>detourLength</code> は 0 扱い）。
+        算出 cm/mm は表示専用（タイル JSON へ書き戻しません）。微調整は Phase 4 スライドアジャスター、大きな差は部品追加（層 3）で対応します。
       </p>
-      <div class="guide-meta-row">
-        <label>
-          基準管長 B♭ (cm)
-          <input type="number" id="guide-base-length" min="1" step="0.1" value="270">
-        </label>
-      </div>
+
+      <p class="guide-phase">第 1 段 — 相対定義（基準管長不要）</p>
 
       <div class="guide-step" id="step-premise">
         <h2>Step 1 — 前提: 管長と音程</h2>
-        <p>有効管長が長いほど音は低くなります。周波数は管長にほぼ反比例するため、半音下げるには管を一定割合だけ延ばします。</p>
+        <p>有効管長が長いほど音は低くなります。周波数は管長にほぼ反比例するため、半音下げるには管を一定割合だけ延ばします。この段階では <strong>割合 f のみ</strong> を扱い、cm/mm は出しません。</p>
       </div>
 
       <div class="guide-step" id="step-tet">
@@ -508,22 +631,189 @@
 
       <div class="guide-step" id="step-general">
         <h2>Step 3 — 一般式</h2>
-        <p>管長を相対率 <em>f</em> だけ延ばすと周波数比は 1/(1+<em>f</em>)。<em>n</em> 半音下げるには:</p>
+        <p>管長を相対率 <em>f</em> だけ延ばすと周波数比は 1/(1+<em>f</em>)。<em>n</em> 半音下げる追加率:</p>
         <div class="formula" id="formula-general"></div>
       </div>
 
-      <div class="guide-step">
-        <h2>Step 4–6 — 標準バルブ lookup</h2>
-        <p><code>valveNumber</code> から半音数を lookup します。非標準部品のみ <code>semitonesDown</code> を明示します。</p>
+      <div class="guide-step" id="step-lookup">
+        <h2>Step 4 — 標準バルブ lookup（相対）</h2>
+        <p><code>valveNumber</code> から半音数 <em>n</em> を lookup し、上式で <em>f</em> を得ます。非標準部品のみ <code>semitonesDown</code> を明示します。</p>
         <div class="formula" id="formula-lookup"></div>
-        <table class="guide-table" id="valve-table">
+        <table class="guide-table" id="valve-table-relative">
           <thead>
             <tr>
               <th>番号</th>
               <th>効果</th>
               <th>半音 n</th>
               <th>追加率 f</th>
-              <th>参考加算 cm</th>
+              <th>式</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <p class="guide-phase">第 2 段 — 実長化（基準管長入力後）</p>
+
+      <div class="guide-step" id="step-absolute">
+        <h2>Step 5 — 基準管長から cm / mm へ</h2>
+        <p>楽器の B♭ 基準有効管長 <em>L</em><sub>B♭</sub>（cm）を入れた <strong>後</strong> に、<strong>採用 f</strong> で加算長を換算します（Step 6 参照）。</p>
+        <div class="formula" id="formula-absolute"></div>
+        <div class="guide-base-row">
+          <label>
+            基準管長 B♭ (cm)
+            <input type="number" id="guide-base-length" min="1" step="0.1" value="270">
+          </label>
+          <span class="hint" style="color:#888;font-size:12px;">エディターのツールバーと同期します</span>
+        </div>
+        <table class="guide-table" id="valve-table-absolute">
+          <thead>
+            <tr>
+              <th>番号</th>
+              <th>効果</th>
+              <th>採用 f</th>
+              <th>加算 cm</th>
+              <th>加算 mm</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="guide-step" id="step-adopted">
+        <h2>Step 6 — 採用 f（回路図の正本）</h2>
+        <p>スプレッドシートで微増補正した値を<strong>基本スライド長比</strong>として採用します。1+2 番は <code>GEOMEAN</code> 折衷、3 番は 2+3 で 4 半音になるよう <code>f(4) − f₂</code> で定義します。</p>
+        <table class="guide-table" id="valve-table-adopted">
+          <thead>
+            <tr>
+              <th>番号</th>
+              <th>理論 f</th>
+              <th>採用 f</th>
+              <th>微増</th>
+              <th>導出</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div id="slide12-micro-panel">
+          <p style="margin:16px 0 8px;font-size:13px;color:#c8c8d8;">
+            1+2 番の<strong>長さ微増</strong>（基準管長比 %）。長さ ▲▼ は <strong>0.1%</strong>、セント ▲▼ は <strong>2¢</strong> 刻み（0–10%）。<strong>採用 f</strong> と 3 番（<code>f(4)−f₂</code>）まで連動します。
+            <br><span style="font-size:11px;color:#888;">c = 1200·log₂(1+p/100) — 比率は p の位置で変わります（非線形）。</span>
+          </p>
+          <div class="micro-valve-block" data-valve="2">
+            <h3>2 番（半音）</h3>
+            <div class="micro-row">
+              <span class="micro-label">長さ %</span>
+              <div class="cent-stepper micro-stepper" data-valve="2" data-kind="pct">
+                <button type="button" class="cent-down" aria-label="0.1% 減">▼</button>
+                <span class="cent-value" id="micro-2-pct-val">0.00</span><span>%</span>
+                <button type="button" class="cent-up" aria-label="0.1% 増">▲</button>
+              </div>
+              <span class="micro-result">→ <span id="micro-2-cents-from-pct">0.0</span> ¢ 低め</span>
+            </div>
+            <div class="micro-row">
+              <span class="micro-label">セント</span>
+              <div class="cent-stepper micro-stepper" data-valve="2" data-kind="cents">
+                <button type="button" class="cent-down" aria-label="2¢ 減">▼</button>
+                <span class="cent-value" id="micro-2-cents-val">0.0</span><span>¢</span>
+                <button type="button" class="cent-up" aria-label="2¢ 増">▲</button>
+              </div>
+              <span class="micro-result">→ <span id="micro-2-pct-from-cents">0.00</span> %</span>
+              <span class="micro-mm" id="micro-2-mm"></span>
+            </div>
+            <p class="micro-ratio-hint" id="micro-2-ratio"></p>
+          </div>
+          <div class="micro-valve-block" data-valve="1">
+            <h3>1 番（全音）</h3>
+            <div class="micro-row">
+              <span class="micro-label">長さ %</span>
+              <div class="cent-stepper micro-stepper" data-valve="1" data-kind="pct">
+                <button type="button" class="cent-down" aria-label="0.1% 減">▼</button>
+                <span class="cent-value" id="micro-1-pct-val">0.00</span><span>%</span>
+                <button type="button" class="cent-up" aria-label="0.1% 増">▲</button>
+              </div>
+              <span class="micro-result">→ <span id="micro-1-cents-from-pct">0.0</span> ¢ 低め</span>
+            </div>
+            <div class="micro-row">
+              <span class="micro-label">セント</span>
+              <div class="cent-stepper micro-stepper" data-valve="1" data-kind="cents">
+                <button type="button" class="cent-down" aria-label="2¢ 減">▼</button>
+                <span class="cent-value" id="micro-1-cents-val">0.0</span><span>¢</span>
+                <button type="button" class="cent-up" aria-label="2¢ 増">▲</button>
+              </div>
+              <span class="micro-result">→ <span id="micro-1-pct-from-cents">0.00</span> %</span>
+              <span class="micro-mm" id="micro-1-mm"></span>
+            </div>
+            <p class="micro-ratio-hint" id="micro-1-ratio"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="guide-phase">音程 — 成り行き・倍音・相殺</p>
+
+      <div class="guide-step" id="step-thresholds">
+        <h2>両側併記の閾値</h2>
+        <p>ズレが閾値以上のとき、隣接する平均律音を<strong>両側</strong>から表記します。ピッチが<strong>低い</strong>方向は右手で上げにくいため、低い側の閾値を低めに設定します（記憶機能は追って実装）。</p>
+        <div class="threshold-row">
+          <span class="threshold-label">高い側（シャープ）</span>
+          <div class="cent-stepper" id="stepper-threshold-high">
+            <button type="button" class="cent-down" aria-label="1セント下げる">▼</button>
+            <span class="cent-value" id="threshold-high-val">20</span><span>¢</span>
+            <button type="button" class="cent-up" aria-label="1セント上げる">▲</button>
+          </div>
+        </div>
+        <div class="threshold-row">
+          <span class="threshold-label">低い側（フラット）</span>
+          <div class="cent-stepper" id="stepper-threshold-low">
+            <button type="button" class="cent-down" aria-label="1セント下げる">▼</button>
+            <span class="cent-value" id="threshold-low-val">10</span><span>¢</span>
+            <button type="button" class="cent-up" aria-label="1セント上げる">▲</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="guide-step" id="step-fingering-dev">
+        <h2>Step 7 — 運指の成り行き（採用 f 足し算）</h2>
+        <p>名目半音数に対する管長不足（＝高め）をセント表示します。1+3 / 1+2+3 は教則上<strong>非推奨</strong>ですが、数値は倍音との相殺設計に使います。</p>
+        <table class="guide-table" id="fingering-dev-table">
+          <thead>
+            <tr>
+              <th>運指</th>
+              <th>名目</th>
+              <th>Δf</th>
+              <th>音程（平均律比）</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="guide-step" id="step-harmonics">
+        <h2>Step 8 — 倍音と平均律の差（C 基音・Wikipedia 参照）</h2>
+        <p>自然倍音列は平均律とずれます（7 / 11 / 13 / 14 次など）。参考: <a href="https://ja.wikipedia.org/wiki/%E5%80%8D%E9%9F%B3" target="_blank" rel="noopener">Wikipedia 倍音</a></p>
+        <table class="guide-table" id="harmonic-dev-table">
+          <thead>
+            <tr>
+              <th>倍音</th>
+              <th>音名（平均律）</th>
+              <th>音程（平均律比）</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="guide-step" id="step-cancellation">
+        <h2>Step 9 — 相殺の例（運指 × 倍音 7）</h2>
+        <p>管長の成り行き（高め）と倍音 7（低め）を合成します。1+2+3 × 7 は net で平均律に近づく例として知られています。</p>
+        <table class="guide-table" id="cancellation-table">
+          <thead>
+            <tr>
+              <th>組み合わせ</th>
+              <th>運指</th>
+              <th>倍音7</th>
+              <th>合成 net</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -595,10 +885,43 @@
 
     const VALVE_SEMITONES = { 1: 2, 2: 1, 3: 3 };
 
+    /** 採用 f — syncAdoptedFromMicro() で更新（3A 正本） */
+    const VALVE_F_ADOPTED = { 1: 0.1241, 2: 0.0602, 3: 0.1997 };
+
+    /** スプレッドシート初期微増（基準管長比 pt %） */
+    const SLIDE12_MICRO_DEFAULT = { 1: 0.16, 2: 0.07 };
+
+    const VALVE_ADOPTED_DERIVATION = {
+      2: "1+2 折衷 GEOMEAN",
+      1: "1+2 折衷 GEOMEAN",
+      3: "f(4) − f₂^採用",
+    };
+
     const VALVE_GUIDE_ROWS = [
       { number: 2, effect: "半音下げ", semitones: 1, formula: "2^{1/12} - 1" },
       { number: 1, effect: "全音下げ", semitones: 2, formula: "2^{2/12} - 1" },
       { number: 3, effect: "1.5 全音下げ", semitones: 3, formula: "2^{3/12} - 1" },
+    ];
+
+    /** Wikipedia 倍音表（C3 基音）— centsVsEt: 平均律の音名より */
+    const HARMONIC_DEV_ROWS = [
+      { h: 7, noteHigh: "B♭", noteLow: "A", centsVsEt: -31.174 },
+      { h: 11, noteHigh: "F♯", noteLow: "F", centsVsEt: -48.682 },
+      { h: 13, noteHigh: "A", noteLow: "G♯", centsVsEt: -59.472 },
+      { h: 14, noteHigh: "B♭", noteLow: "A", centsVsEt: -31.174 },
+    ];
+
+    const FINGERING_DEV_ROWS = [
+      { label: "1+2", valves: [1, 2], nominal: 3, nonRecommended: false },
+      { label: "2+3", valves: [2, 3], nominal: 4, nonRecommended: false },
+      { label: "3", valves: [3], nominal: 3, nonRecommended: false },
+      { label: "1+3", valves: [1, 3], nominal: 5, nonRecommended: true },
+      { label: "1+2+3", valves: [1, 2, 3], nominal: 6, nonRecommended: true },
+    ];
+
+    const CANCELLATION_ROWS = [
+      { label: "1+3 × 倍音7", valves: [1, 3], nominal: 5, harmonic: 7 },
+      { label: "1+2+3 × 倍音7", valves: [1, 2, 3], nominal: 6, harmonic: 7 },
     ];
 
     const EDITABLE_TYPES = new Set(["valve", "u-slide", "source", "sink"]);
@@ -611,6 +934,9 @@
       selectedSystem: "shared",
       isDragging: false,
       editCell: null,
+      guideThresholdHigh: 20,
+      guideThresholdLow: 10,
+      slide12MicroPct: { 1: SLIDE12_MICRO_DEFAULT[1], 2: SLIDE12_MICRO_DEFAULT[2] },
     };
 
     const gridEl = document.getElementById("grid");
@@ -631,6 +957,166 @@
       return Math.pow(2, n / 12) - 1;
     }
 
+    function theoryFraction(valveNumber) {
+      return semitoneFraction(VALVE_SEMITONES[valveNumber] ?? 0);
+    }
+
+    /** 1+2 微増 UI の刻み */
+    const MICRO_PCT_STEP = 0.1;
+    const MICRO_CENT_STEP = 2;
+
+    function roundToHalf(x) {
+      return Math.round(x * 2) / 2;
+    }
+
+    function roundToStep(x, step) {
+      return Math.round(x / step) * step;
+    }
+
+    function clampMicroPct(p) {
+      return Math.max(0, Math.min(10, roundToStep(p, MICRO_PCT_STEP)));
+    }
+
+    /** セント操作由来の % — 長さ % 刻みに丸めない（微増域用） */
+    function clampMicroPctFine(p) {
+      return Math.max(0, Math.min(10, p));
+    }
+
+    function microCentsMax() {
+      return lengthPctToCentsFlat(10);
+    }
+
+    /** 現在 p [%] 付近の dc/dp（¢  per 1%） */
+    function microCentsPerPctAt(p) {
+      return 1200 / (Math.LN2 * (100 + Math.max(0, p)));
+    }
+
+    /** 基準管長比の微増 % → 低め方向のセント（絶対値） */
+    function lengthPctToCentsFlat(p) {
+      if (p <= 0) return 0;
+      return Math.abs(-1200 * Math.log2(1 + p / 100));
+    }
+
+    /** 低め方向のセント（表示用正値）→ 基準管長比の微増 % */
+    function centsFlatToLengthPct(c) {
+      if (c <= 0) return 0;
+      // c = 1200·log2(1+df) ⟹ df = 2^(c/1200) − 1
+      return (Math.pow(2, c / 1200) - 1) * 100;
+    }
+
+    function syncAdoptedFromMicro() {
+      for (const v of [1, 2]) {
+        VALVE_F_ADOPTED[v] = theoryFraction(v) + state.slide12MicroPct[v] / 100;
+      }
+      VALVE_F_ADOPTED[3] = semitoneFraction(4) - VALVE_F_ADOPTED[2];
+    }
+
+    function updateSlide12MicroUI() {
+      const base = Number(inputGuideBaseLength?.value) || state.meta.baseLengthBb;
+      for (const v of [1, 2]) {
+        const pct = state.slide12MicroPct[v];
+        const cents = lengthPctToCentsFlat(pct);
+        const slope = microCentsPerPctAt(pct);
+        const centsPer01Pct = slope * MICRO_PCT_STEP;
+        const pctPerCent = 1 / slope;
+        const pctPer2Cent = (MICRO_CENT_STEP / slope);
+        const elPct = document.getElementById(`micro-${v}-pct-val`);
+        const elCents = document.getElementById(`micro-${v}-cents-val`);
+        if (elPct) elPct.textContent = pct.toFixed(2);
+        if (elCents) elCents.textContent = cents.toFixed(1);
+        const fromPct = document.getElementById(`micro-${v}-cents-from-pct`);
+        const fromCents = document.getElementById(`micro-${v}-pct-from-cents`);
+        if (fromPct) fromPct.textContent = cents.toFixed(1);
+        if (fromCents) fromCents.textContent = pct.toFixed(2);
+        const mmEl = document.getElementById(`micro-${v}-mm`);
+        if (mmEl) {
+          mmEl.textContent = base > 0 ? `≈ ${(base * (pct / 100) * 10).toFixed(1)} mm 余分に抜く` : "";
+        }
+        const ratioEl = document.getElementById(`micro-${v}-ratio`);
+        if (ratioEl) {
+          ratioEl.textContent =
+            `参考（現在 p=${pct.toFixed(2)}% 付近）: ≈ ${centsPer01Pct.toFixed(2)} ¢ / 0.1% · ≈ ${pctPer2Cent.toFixed(3)} % / 2¢ · ≈ ${slope.toFixed(1)} ¢ / 1% · ≈ ${pctPerCent.toFixed(3)} % / ¢`;
+        }
+      }
+    }
+
+    function refreshGuideAfterAdoptedChange() {
+      syncAdoptedFromMicro();
+      updateSlide12MicroUI();
+      updateGuideTables();
+      updateIntonationTables();
+    }
+
+    function adjustSlide12Micro(valve, kind, delta) {
+      const v = Number(valve);
+      if (kind === "pct") {
+        state.slide12MicroPct[v] = clampMicroPct(state.slide12MicroPct[v] + delta * MICRO_PCT_STEP);
+      } else {
+        let cents = lengthPctToCentsFlat(state.slide12MicroPct[v]);
+        cents = Math.max(0, Math.min(microCentsMax(), roundToStep(cents + delta * MICRO_CENT_STEP, MICRO_CENT_STEP)));
+        state.slide12MicroPct[v] = clampMicroPctFine(centsFlatToLengthPct(cents));
+      }
+      refreshGuideAfterAdoptedChange();
+    }
+
+    function adoptedFraction(valveNumber) {
+      return VALVE_F_ADOPTED[valveNumber] ?? semitoneFraction(VALVE_SEMITONES[valveNumber] ?? 0);
+    }
+
+    function fingeringCents(valves, nominalSemitones) {
+      const fActual = valves.reduce((s, v) => s + adoptedFraction(v), 0);
+      const fTarget = semitoneFraction(nominalSemitones);
+      return 1200 * Math.log2((1 + fTarget) / (1 + fActual));
+    }
+
+    function harmonicCents(harmonicNumber) {
+      const row = HARMONIC_DEV_ROWS.find((r) => r.h === harmonicNumber);
+      return row ? row.centsVsEt : 0;
+    }
+
+    function getGuideThresholds() {
+      return {
+        thresholdHigh: state.guideThresholdHigh,
+        thresholdLow: state.guideThresholdLow,
+      };
+    }
+
+    function formatDualCents(centsNet, primaryLabel, adjacentLabel, thresholds) {
+      const thH = thresholds.thresholdHigh;
+      const thL = thresholds.thresholdLow;
+      const parts = [];
+
+      if (Math.abs(centsNet) < 0.05) {
+        return "±0¢";
+      }
+      if (centsNet > 0) {
+        const mag = centsNet;
+        parts.push(`${mag.toFixed(1)}¢ 高い ${primaryLabel}`);
+        if (mag >= thH) {
+          parts.push(`${(100 - mag).toFixed(1)}¢ 低い ${adjacentLabel}`);
+        }
+      } else {
+        const mag = -centsNet;
+        parts.push(`${mag.toFixed(1)}¢ 低い ${primaryLabel}`);
+        if (mag >= thL) {
+          parts.push(`${(100 - mag).toFixed(1)}¢ 高い ${adjacentLabel}`);
+        }
+      }
+      return parts.join("<br>");
+    }
+
+    function updateThresholdDisplays() {
+      document.getElementById("threshold-high-val").textContent = String(state.guideThresholdHigh);
+      document.getElementById("threshold-low-val").textContent = String(state.guideThresholdLow);
+    }
+
+    function adjustGuideThreshold(which, delta) {
+      const key = which === "high" ? "guideThresholdHigh" : "guideThresholdLow";
+      state[key] = Math.max(0, Math.min(100, state[key] + delta));
+      updateThresholdDisplays();
+      updateIntonationTables();
+    }
+
     function getValveSemitonesDown(tile) {
       if (tile.semitonesDown != null && tile.semitonesDown !== "") {
         return Number(tile.semitonesDown);
@@ -644,6 +1130,9 @@
     function addedLengthForValve(baseLengthBb, tile) {
       const n = getValveSemitonesDown(tile);
       if (!n) return 0;
+      if (tile.valveNumber != null && VALVE_F_ADOPTED[tile.valveNumber] != null) {
+        return baseLengthBb * VALVE_F_ADOPTED[tile.valveNumber];
+      }
       return baseLengthBb * semitoneFraction(n);
     }
 
@@ -718,7 +1207,11 @@
       const tiles = tilesToArray();
       const { nodes, edges } = deriveNetlist(tiles);
       return {
-        meta: { ...state.meta, name: inputDocName.value || state.meta.name },
+        meta: {
+          ...state.meta,
+          name: inputDocName.value || state.meta.name,
+          slide12MicroPct: { ...state.slide12MicroPct },
+        },
         grid: {
           cols: state.grid.cols,
           rows: state.grid.rows,
@@ -739,6 +1232,10 @@
           baseMidiNoteBb: data.meta.baseMidiNoteBb ?? 46,
         };
         if (data.meta.fExtraLength != null) state.meta.fExtraLength = data.meta.fExtraLength;
+        if (data.meta.slide12MicroPct) {
+          state.slide12MicroPct[1] = clampMicroPct(data.meta.slide12MicroPct[1] ?? SLIDE12_MICRO_DEFAULT[1]);
+          state.slide12MicroPct[2] = clampMicroPct(data.meta.slide12MicroPct[2] ?? SLIDE12_MICRO_DEFAULT[2]);
+        }
         inputDocName.value = state.meta.name;
         inputBaseLength.value = String(state.meta.baseLengthBb);
         inputGuideBaseLength.value = String(state.meta.baseLengthBb);
@@ -768,7 +1265,7 @@
         inputRows.value = String(state.grid.rows);
       }
       renderGrid();
-      updateGuideTable();
+      refreshGuideAfterAdoptedChange();
     }
 
     function setView(view) {
@@ -790,31 +1287,147 @@
       katex.render("2^{1/12} \\approx 1.05946", document.getElementById("formula-tet"), { displayMode: false });
       katex.render("f = 2^{n/12} - 1", document.getElementById("formula-general"), { displayMode: true });
       katex.render(
-        "\\text{semitonesDown} = \\texttt{VALVE\\_SEMITONES[valveNumber]}",
+        "n = \\texttt{semitonesDown ?? VALVE\\_SEMITONES[valveNumber]}",
         document.getElementById("formula-lookup"),
         { displayMode: true }
       );
-      updateGuideTable();
+      katex.render(
+        "\\Delta L = L_{\\mathrm{Bb}} \\times f_{\\mathrm{採用}}",
+        document.getElementById("formula-absolute"),
+        { displayMode: true }
+      );
+      updateGuideTables();
+      updateIntonationTables();
     }
 
-    function updateGuideTable() {
+    function updateIntonationTables() {
+      const thresholds = getGuideThresholds();
+
+      const adoptedBody = document.querySelector("#valve-table-adopted tbody");
+      if (adoptedBody) {
+        adoptedBody.replaceChildren();
+        for (const row of VALVE_GUIDE_ROWS) {
+          const fTheory = semitoneFraction(row.semitones);
+          const fAd = adoptedFraction(row.number);
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            `<td>${row.number} 番</td>` +
+            `<td class="num">${(fTheory * 100).toFixed(2)}%</td>` +
+            `<td class="num">${(fAd * 100).toFixed(2)}%</td>` +
+            `<td class="num">+${((fAd - fTheory) * 100).toFixed(2)} pt</td>` +
+            `<td>${VALVE_ADOPTED_DERIVATION[row.number] || "—"}</td>`;
+          adoptedBody.appendChild(tr);
+        }
+      }
+
+      const fingBody = document.querySelector("#fingering-dev-table tbody");
+      if (fingBody) {
+        fingBody.replaceChildren();
+        for (const row of FINGERING_DEV_ROWS) {
+          const fActual = row.valves.reduce((s, v) => s + adoptedFraction(v), 0);
+          const fTarget = semitoneFraction(row.nominal);
+          const deltaF = fTarget - fActual;
+          const cents = fingeringCents(row.valves, row.nominal);
+          const tag = row.nonRecommended ? '<span class="tag-nonrec">非推奨</span>' : "";
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            `<td>${row.label}${tag}</td>` +
+            `<td class="num">${row.nominal} 半音</td>` +
+            `<td class="num">${deltaF >= 0 ? "+" : ""}${(deltaF * 100).toFixed(2)}%</td>` +
+            `<td class="num cents-cell">${formatDualCents(
+              cents,
+              `名目（${row.nominal}半音）`,
+              "半音上",
+              thresholds
+            )}</td>`;
+          fingBody.appendChild(tr);
+        }
+      }
+
+      const harmBody = document.querySelector("#harmonic-dev-table tbody");
+      if (harmBody) {
+        harmBody.replaceChildren();
+        for (const row of HARMONIC_DEV_ROWS) {
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            `<td class="num">${row.h}</td>` +
+            `<td>${row.noteHigh} / ${row.noteLow}</td>` +
+            `<td class="num cents-cell">${formatDualCents(
+              row.centsVsEt,
+              row.noteHigh,
+              row.noteLow,
+              thresholds
+            )}</td>`;
+          harmBody.appendChild(tr);
+        }
+      }
+
+      const cancelBody = document.querySelector("#cancellation-table tbody");
+      if (cancelBody) {
+        cancelBody.replaceChildren();
+        for (const row of CANCELLATION_ROWS) {
+          const cFing = fingeringCents(row.valves, row.nominal);
+          const cHarm = harmonicCents(row.harmonic);
+          const cNet = cFing + cHarm;
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            `<td>${row.label}</td>` +
+            `<td class="num cents-cell">${formatDualCents(
+              cFing,
+              `名目（${row.nominal}半音）`,
+              "半音上",
+              thresholds
+            )}</td>` +
+            `<td class="num cents-cell">${formatDualCents(
+              cHarm,
+              "B♭",
+              "A",
+              thresholds
+            )}</td>` +
+            `<td class="num cents-cell">${formatDualCents(
+              cNet,
+              "合成",
+              "半音隣",
+              thresholds
+            )}</td>`;
+          cancelBody.appendChild(tr);
+        }
+      }
+    }
+
+    function updateGuideTables() {
       const base = Number(inputGuideBaseLength.value) || state.meta.baseLengthBb;
       state.meta.baseLengthBb = base;
       inputBaseLength.value = String(base);
 
-      const tbody = document.querySelector("#valve-table tbody");
-      tbody.replaceChildren();
+      const relBody = document.querySelector("#valve-table-relative tbody");
+      relBody.replaceChildren();
       for (const row of VALVE_GUIDE_ROWS) {
         const f = semitoneFraction(row.semitones);
-        const cm = base * f;
         const tr = document.createElement("tr");
         tr.innerHTML =
           `<td>${row.number} 番</td>` +
           `<td>${row.effect}</td>` +
           `<td class="num">${row.semitones}</td>` +
-          `<td class="num">${(f * 100).toFixed(1)}% (${row.formula})</td>` +
-          `<td class="num">${cm.toFixed(1)} cm</td>`;
-        tbody.appendChild(tr);
+          `<td class="num">${(f * 100).toFixed(1)}%</td>` +
+          `<td class="num">${row.formula}</td>`;
+        relBody.appendChild(tr);
+      }
+
+      const absBody = document.querySelector("#valve-table-absolute tbody");
+      absBody.replaceChildren();
+      for (const row of VALVE_GUIDE_ROWS) {
+        const f = adoptedFraction(row.number);
+        const cm = base * f;
+        const mm = cm * 10;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          `<td>${row.number} 番</td>` +
+          `<td>${row.effect}</td>` +
+          `<td class="num">${(f * 100).toFixed(2)}%</td>` +
+          `<td class="num">${cm.toFixed(1)}</td>` +
+          `<td class="num">${mm.toFixed(0)}</td>`;
+        absBody.appendChild(tr);
       }
     }
 
@@ -1084,10 +1697,41 @@
     inputBaseLength.addEventListener("change", () => {
       state.meta.baseLengthBb = Number(inputBaseLength.value) || 270;
       inputGuideBaseLength.value = String(state.meta.baseLengthBb);
-      updateGuideTable();
+      updateGuideTables();
     });
 
-    inputGuideBaseLength.addEventListener("input", updateGuideTable);
+    inputGuideBaseLength.addEventListener("input", () => {
+      updateGuideTables();
+      updateSlide12MicroUI();
+    });
+
+    document.getElementById("slide12-micro-panel").addEventListener("click", (e) => {
+      const stepper = e.target.closest(".micro-stepper");
+      if (!stepper) return;
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      adjustSlide12Micro(
+        stepper.dataset.valve,
+        stepper.dataset.kind,
+        btn.classList.contains("cent-up") ? 1 : -1
+      );
+    });
+
+    document.getElementById("stepper-threshold-high").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      adjustGuideThreshold("high", btn.classList.contains("cent-up") ? 1 : -1);
+    });
+
+    document.getElementById("stepper-threshold-low").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      adjustGuideThreshold("low", btn.classList.contains("cent-up") ? 1 : -1);
+    });
+
+    updateThresholdDisplays();
+    syncAdoptedFromMicro();
+    updateSlide12MicroUI();
 
     document.getElementById("btn-export").addEventListener("click", exportJson);
 
