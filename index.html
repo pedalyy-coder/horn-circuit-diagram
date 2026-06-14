@@ -434,6 +434,84 @@
       margin-left: 4px;
     }
 
+    .tag-anchor {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #0f3460;
+      border: 1px solid #7b5ea7;
+      color: #c8c8d8;
+      margin-left: 4px;
+    }
+
+    #guide-mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      max-width: 800px;
+    }
+
+    #guide-mode-tabs button {
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #16213e;
+      border: 1px solid #0f3460;
+      color: #a0a0b0;
+      border-radius: 6px;
+    }
+
+    #guide-mode-tabs button:hover {
+      border-color: #533483;
+      color: #e8e8e8;
+    }
+
+    #guide-mode-tabs button.active {
+      background: #533483;
+      border-color: #7b5ea7;
+      color: #fff;
+    }
+
+    .guide-4-only { display: none; }
+
+    #slide-guide[data-guide-mode="4"] .guide-4-only { display: block; }
+
+    .guide-4-only-inline { display: none; }
+
+    #slide-guide[data-guide-mode="4"] .guide-4-only-inline { display: inline; }
+
+    #valve4-anchor-panel {
+      margin: 16px 0;
+      padding: 14px 16px;
+      border: 1px solid #7b5ea7;
+      border-radius: 6px;
+      background: #0f3460;
+    }
+
+    #valve4-anchor-panel h3 {
+      margin: 0 0 10px;
+      font-size: 0.9rem;
+      color: #7b5ea7;
+    }
+
+    .anchor-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 13px;
+      color: #c8c8d8;
+      cursor: pointer;
+    }
+
+    .anchor-option input { margin-top: 3px; }
+
+    #formula-valve4-anchor {
+      margin-top: 12px;
+      overflow-x: auto;
+    }
+
     .micro-valve-block {
       border: 1px solid #0f3460;
       border-radius: 6px;
@@ -637,6 +715,11 @@
         算出 cm/mm は表示専用（タイル JSON へ書き戻しません）。微調整は Phase 4 スライドアジャスター、大きな差は部品追加（層 3）で対応します。
       </p>
 
+      <div id="guide-mode-tabs" role="tablist" aria-label="バルブ数">
+        <button type="button" role="tab" data-guide-mode="3" class="active" aria-selected="true">3 バルブ（代表）</button>
+        <button type="button" role="tab" data-guide-mode="4" aria-selected="false">4 バルブ（汎用）</button>
+      </div>
+
       <p class="guide-phase">第 1 段 — 相対定義（基準管長不要）</p>
 
       <div class="guide-step" id="step-premise">
@@ -671,6 +754,22 @@
           </thead>
           <tbody></tbody>
         </table>
+        <div id="tet-lookup-section" class="guide-4-only">
+          <p style="margin-top:16px;font-size:13px;color:#c8c8d8;">
+            半音 <em>n</em> 個分の理論追加率（4 バルブ汎用）。正本: <code>references/slide-length/tet-lookup-n1-n6.csv</code>
+          </p>
+          <table class="guide-table" id="tet-lookup-table">
+            <thead>
+              <tr>
+                <th>n（半音）</th>
+                <th>管長比 2^(n/12)</th>
+                <th>追加率 f</th>
+                <th>n=1 追加長=1</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
 
       <p class="guide-phase">第 2 段 — 実長化（基準管長入力後）</p>
@@ -716,9 +815,29 @@
           <tbody></tbody>
         </table>
 
+        <div id="valve4-anchor-panel" class="guide-4-only">
+          <h3>4 番 — 設計錨（採用 f₄）</h3>
+          <p style="margin:0 0 10px;font-size:13px;color:#c8c8d8;">
+            4 番単独は名目 5 半音が標準ですが、流派により <strong>2+4=6</strong> / <strong>1+4=7</strong> を錨にする設計もあります。選択に応じて f₄ が決まり、1–2 微増変更時も連動します。
+          </p>
+          <label class="anchor-option">
+            <input type="radio" name="guide-valve4-anchor" value="solo5" checked>
+            <span>4 単独 = 5 半音（標準） — <code>f₄ = f(5)</code></span>
+          </label>
+          <label class="anchor-option">
+            <input type="radio" name="guide-valve4-anchor" value="2plus4">
+            <span>2+4 = 6 半音 — <code>f₄ = f(6) − f₂</code></span>
+          </label>
+          <label class="anchor-option">
+            <input type="radio" name="guide-valve4-anchor" value="1plus4">
+            <span>1+4 = 7 半音 — <code>f₄ = f(7) − f₁</code></span>
+          </label>
+          <div class="formula" id="formula-valve4-anchor"></div>
+        </div>
+
         <div id="slide12-micro-panel">
           <p style="margin:16px 0 8px;font-size:13px;color:#c8c8d8;">
-            1+2 番の<strong>長さ微増</strong>（基準管長比 %）。長さ ▲▼ は <strong>0.1%</strong>、セント ▲▼ は <strong>2¢</strong> 刻み（0–10%）。<strong>採用 f</strong> と 3 番（<code>f(4)−f₂</code>）まで連動します。
+            1+2 番の<strong>長さ微増</strong>（基準管長比 %）。長さ ▲▼ は <strong>0.1%</strong>、セント ▲▼ は <strong>2¢</strong> 刻み（0–10%）。<strong>採用 f</strong> と 3 番（<code>f(4)−f₂</code>）<span class="guide-4-only-inline">、4 番（設計錨）</span>まで連動します。
             <br><span style="font-size:11px;color:#888;">c = 1200·log₂(1+p/100) — 比率は p の位置で変わります（非線形）。</span>
           </p>
           <div class="micro-valve-block" data-valve="2">
@@ -964,6 +1083,45 @@
       { number: 3, effect: "1.5 全音下げ", semitones: 3, formula: "2^{3/12} - 1" },
     ];
 
+    const VALVE_GUIDE_ROWS_4 = [
+      ...VALVE_GUIDE_ROWS,
+      { number: 4, effect: "5 半音下げ（標準）", semitones: 5, formula: "2^{5/12} - 1" },
+    ];
+
+    /** HANDOFF §3 / references/slide-length/tet-lookup-n1-n6.csv */
+    const TET_LOOKUP_ROWS = [
+      { n: 1, lengthRatio: 1.0595, additionalRatio: 0.0595, normalizedToN1: 1.0 },
+      { n: 2, lengthRatio: 1.1225, additionalRatio: 0.1225, normalizedToN1: 2.0595 },
+      { n: 3, lengthRatio: 1.1892, additionalRatio: 0.1892, normalizedToN1: 3.1819 },
+      { n: 4, lengthRatio: 1.2599, additionalRatio: 0.2599, normalizedToN1: 4.3711 },
+      { n: 5, lengthRatio: 1.3348, additionalRatio: 0.3348, normalizedToN1: 5.6311 },
+      { n: 6, lengthRatio: 1.4142, additionalRatio: 0.4142, normalizedToN1: 6.9659 },
+    ];
+
+    const GUIDE_VALVE4_ANCHORS = {
+      solo5: {
+        label: "4 単独 = 5 半音（標準）",
+        nominal: 5,
+        katex: "f_4 = f(5)",
+        derive: (f1, f2) => semitoneFraction(5),
+        derivationLabel: "f(5)（4 単独 = 5 半音）",
+      },
+      "2plus4": {
+        label: "2+4 = 6 半音",
+        nominal: 6,
+        katex: "f_4 = f(6) - f_2^{\\mathrm{採用}}",
+        derive: (f1, f2) => semitoneFraction(6) - f2,
+        derivationLabel: "f(6) − f₂^採用（2+4 設計錨）",
+      },
+      "1plus4": {
+        label: "1+4 = 7 半音",
+        nominal: 7,
+        katex: "f_4 = f(7) - f_1^{\\mathrm{採用}}",
+        derive: (f1, f2) => semitoneFraction(7) - f1,
+        derivationLabel: "f(7) − f₁^採用（1+4 設計錨）",
+      },
+    };
+
     /** Wikipedia 倍音表（C3 基音）— centsVsEt: 平均律の音名より */
     const HARMONIC_DEV_ROWS = [
       { h: 7, noteHigh: "B♭", noteLow: "A", centsVsEt: -31.174 },
@@ -980,9 +1138,25 @@
       { label: "1+2+3", valves: [1, 2, 3], nominal: 6, nonRecommended: true },
     ];
 
+    const FINGERING_DEV_ROWS_4 = [
+      ...FINGERING_DEV_ROWS,
+      { label: "4", valves: [4], nominal: 5, nonRecommended: false },
+      { label: "2+4", valves: [2, 4], nominal: 6, nonRecommended: false, isAnchor: true, anchorId: "2plus4" },
+      { label: "1+4", valves: [1, 4], nominal: 7, nonRecommended: false, isAnchor: true, anchorId: "1plus4" },
+      { label: "3+4", valves: [3, 4], nominal: 8, nonRecommended: false },
+      { label: "1+2+4", valves: [1, 2, 4], nominal: 8, nonRecommended: false },
+      { label: "2+3+4", valves: [2, 3, 4], nominal: 9, nonRecommended: false },
+      { label: "1+2+3+4", valves: [1, 2, 3, 4], nominal: 11, nonRecommended: true },
+    ];
+
     const CANCELLATION_ROWS = [
       { label: "1+3 × 倍音7", valves: [1, 3], nominal: 5, harmonic: 7 },
       { label: "1+2+3 × 倍音7", valves: [1, 2, 3], nominal: 6, harmonic: 7 },
+    ];
+
+    const CANCELLATION_ROWS_4 = [
+      ...CANCELLATION_ROWS,
+      { label: "2+3+4 × 倍音7", valves: [2, 3, 4], nominal: 9, harmonic: 7 },
     ];
 
     const EDITABLE_TYPES = new Set(["valve", "u-slide", "source", "sink"]);
@@ -999,6 +1173,8 @@
       guideThresholdHigh: 20,
       guideThresholdLow: 10,
       slide12MicroPct: { 1: SLIDE12_MICRO_DEFAULT[1], 2: SLIDE12_MICRO_DEFAULT[2] },
+      guideValveMode: "3",
+      guideValve4Anchor: "solo5",
     };
 
     const gridEl = document.getElementById("grid");
@@ -1071,6 +1247,69 @@
         VALVE_F_ADOPTED[v] = theoryFraction(v) + state.slide12MicroPct[v] / 100;
       }
       VALVE_F_ADOPTED[3] = semitoneFraction(4) - VALVE_F_ADOPTED[2];
+      if (state.guideValveMode === "4") {
+        const anchor = GUIDE_VALVE4_ANCHORS[state.guideValve4Anchor] || GUIDE_VALVE4_ANCHORS.solo5;
+        VALVE_F_ADOPTED[4] = anchor.derive(VALVE_F_ADOPTED[1], VALVE_F_ADOPTED[2]);
+      }
+    }
+
+    function getGuideValveRows() {
+      return state.guideValveMode === "4" ? VALVE_GUIDE_ROWS_4 : VALVE_GUIDE_ROWS;
+    }
+
+    function getFingeringDevRows() {
+      return state.guideValveMode === "4" ? FINGERING_DEV_ROWS_4 : FINGERING_DEV_ROWS;
+    }
+
+    function getCancellationRows() {
+      return state.guideValveMode === "4" ? CANCELLATION_ROWS_4 : CANCELLATION_ROWS;
+    }
+
+    function getValveAdoptedDerivation(valveNumber) {
+      if (valveNumber === 3) return VALVE_ADOPTED_DERIVATION[3];
+      if (valveNumber === 4 && state.guideValveMode === "4") {
+        const anchor = GUIDE_VALVE4_ANCHORS[state.guideValve4Anchor];
+        return anchor ? anchor.derivationLabel : "—";
+      }
+      return VALVE_ADOPTED_DERIVATION[valveNumber] || "—";
+    }
+
+    function updateGuideModeUI() {
+      slideGuideEl.dataset.guideMode = state.guideValveMode;
+      document.querySelectorAll("#guide-mode-tabs button").forEach((btn) => {
+        const active = btn.dataset.guideMode === state.guideValveMode;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll('input[name="guide-valve4-anchor"]').forEach((input) => {
+        input.checked = input.value === state.guideValve4Anchor;
+      });
+      renderValve4AnchorFormula();
+    }
+
+    function renderValve4AnchorFormula() {
+      const el = document.getElementById("formula-valve4-anchor");
+      if (!el || typeof katex === "undefined") return;
+      if (state.guideValveMode !== "4") {
+        el.replaceChildren();
+        return;
+      }
+      const anchor = GUIDE_VALVE4_ANCHORS[state.guideValve4Anchor] || GUIDE_VALVE4_ANCHORS.solo5;
+      katex.render(anchor.katex, el, { displayMode: true });
+    }
+
+    function setGuideValveMode(mode) {
+      if (mode !== "3" && mode !== "4") return;
+      state.guideValveMode = mode;
+      updateGuideModeUI();
+      refreshGuideAfterAdoptedChange();
+    }
+
+    function setGuideValve4Anchor(anchorId) {
+      if (!GUIDE_VALVE4_ANCHORS[anchorId]) return;
+      state.guideValve4Anchor = anchorId;
+      updateGuideModeUI();
+      refreshGuideAfterAdoptedChange();
     }
 
     function updateSlide12MicroUI() {
@@ -1578,6 +1817,7 @@
         document.getElementById("formula-absolute"),
         { displayMode: true }
       );
+      updateGuideModeUI();
       updateGuideTables();
       updateIntonationTables();
     }
@@ -1588,7 +1828,7 @@
       const adoptedBody = document.querySelector("#valve-table-adopted tbody");
       if (adoptedBody) {
         adoptedBody.replaceChildren();
-        for (const row of VALVE_GUIDE_ROWS) {
+        for (const row of getGuideValveRows()) {
           const fTheory = semitoneFraction(row.semitones);
           const fAd = adoptedFraction(row.number);
           const tr = document.createElement("tr");
@@ -1597,7 +1837,7 @@
             `<td class="num">${(fTheory * 100).toFixed(2)}%</td>` +
             `<td class="num">${(fAd * 100).toFixed(2)}%</td>` +
             `<td class="num">+${((fAd - fTheory) * 100).toFixed(2)} pt</td>` +
-            `<td>${VALVE_ADOPTED_DERIVATION[row.number] || "—"}</td>`;
+            `<td>${getValveAdoptedDerivation(row.number)}</td>`;
           adoptedBody.appendChild(tr);
         }
       }
@@ -1605,12 +1845,18 @@
       const fingBody = document.querySelector("#fingering-dev-table tbody");
       if (fingBody) {
         fingBody.replaceChildren();
-        for (const row of FINGERING_DEV_ROWS) {
+        for (const row of getFingeringDevRows()) {
           const fActual = row.valves.reduce((s, v) => s + adoptedFraction(v), 0);
           const fTarget = semitoneFraction(row.nominal);
           const deltaF = fTarget - fActual;
           const cents = fingeringCents(row.valves, row.nominal);
-          const tag = row.nonRecommended ? '<span class="tag-nonrec">非推奨</span>' : "";
+          let tag = "";
+          if (row.nonRecommended) tag = '<span class="tag-nonrec">非推奨</span>';
+          else if (row.isAnchor && row.anchorId === state.guideValve4Anchor) {
+            tag = '<span class="tag-anchor">設計錨</span>';
+          } else if (row.label === "4" && state.guideValve4Anchor === "solo5") {
+            tag = '<span class="tag-anchor">設計錨</span>';
+          }
           const tr = document.createElement("tr");
           tr.innerHTML =
             `<td>${row.label}${tag}</td>` +
@@ -1647,7 +1893,7 @@
       const cancelBody = document.querySelector("#cancellation-table tbody");
       if (cancelBody) {
         cancelBody.replaceChildren();
-        for (const row of CANCELLATION_ROWS) {
+        for (const row of getCancellationRows()) {
           const cFing = fingeringCents(row.valves, row.nominal);
           const cHarm = harmonicCents(row.harmonic);
           const cNet = cFing + cHarm;
@@ -1677,6 +1923,21 @@
       }
     }
 
+    function updateTetLookupTable() {
+      const body = document.querySelector("#tet-lookup-table tbody");
+      if (!body) return;
+      body.replaceChildren();
+      for (const row of TET_LOOKUP_ROWS) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          `<td class="num">${row.n}</td>` +
+          `<td class="num">${row.lengthRatio.toFixed(4)}</td>` +
+          `<td class="num">${(row.additionalRatio * 100).toFixed(2)}%</td>` +
+          `<td class="num">${row.normalizedToN1.toFixed(4)}</td>`;
+        body.appendChild(tr);
+      }
+    }
+
     function updateGuideTables() {
       const base = Number(inputGuideBaseLength.value) || state.meta.baseLengthBb;
       state.meta.baseLengthBb = base;
@@ -1684,7 +1945,7 @@
 
       const relBody = document.querySelector("#valve-table-relative tbody");
       relBody.replaceChildren();
-      for (const row of VALVE_GUIDE_ROWS) {
+      for (const row of getGuideValveRows()) {
         const f = semitoneFraction(row.semitones);
         const tr = document.createElement("tr");
         tr.innerHTML =
@@ -1696,9 +1957,11 @@
         relBody.appendChild(tr);
       }
 
+      updateTetLookupTable();
+
       const absBody = document.querySelector("#valve-table-absolute tbody");
       absBody.replaceChildren();
-      for (const row of VALVE_GUIDE_ROWS) {
+      for (const row of getGuideValveRows()) {
         const f = adoptedFraction(row.number);
         const cm = base * f;
         const mm = cm * 10;
@@ -2023,6 +2286,17 @@
       updateSlide12MicroUI();
     });
 
+    document.getElementById("guide-mode-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-guide-mode]");
+      if (btn) setGuideValveMode(btn.dataset.guideMode);
+    });
+
+    document.getElementById("valve4-anchor-panel").addEventListener("change", (e) => {
+      if (e.target.name === "guide-valve4-anchor") {
+        setGuideValve4Anchor(e.target.value);
+      }
+    });
+
     document.getElementById("slide12-micro-panel").addEventListener("click", (e) => {
       const stepper = e.target.closest(".micro-stepper");
       if (!stepper) return;
@@ -2077,6 +2351,8 @@
 
     renderPalette();
     renderGrid();
+    syncAdoptedFromMicro();
+    updateGuideModeUI();
 
     window.addEventListener("load", () => {
       renderGuideFormulas();

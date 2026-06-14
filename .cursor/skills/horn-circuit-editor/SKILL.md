@@ -24,7 +24,7 @@ description: フレンチホルン管路回路図エディター（index.html）
 | `<style>` | グリッド・パレット・モーダル・ガイド CSS |
 | `#main` / エディター | ツールバー、パレット、`#grid`、ドラッグ塗り、`createTileSvg` |
 | `<script>` ネットリスト | `TILE_PORTS`, `deriveNetlist`, `deriveEdges`, `traceConduit` |
-| `#slide-guide` | スライド長ガイド Step 1–9、KaTeX、微増 UI |
+| `#slide-guide` | スライド長ガイド Step 1–9、KaTeX、微増 UI。**3/4 バルブ切替**・4 番設計錨 3 択（セッションのみ） |
 
 ---
 
