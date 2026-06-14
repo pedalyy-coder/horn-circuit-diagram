@@ -358,6 +358,7 @@ FC ステージエディター（`references/stage-editor-ui/`）は **1 マス 
 - **valve** をダブルクリック → `label`, `valveNumber`, `semitonesDown`（任意）, `nodeId` を編集
 - **u-slide** をダブルクリック → `label`, `nodeId` のみ（`detourLength` は編集しない）
 - **スライド長ガイド** タブ — Step 1–9（平均律 → 採用 f → 成り行き → 倍音 → 相殺）。KaTeX + 微増 UI
+- **接続表示**（エディターツールバー）— `deriveEdges` 経路の導管をセル inset 緑、向き合うが接続不能な隣接を amber outline で警告。トグル ON/OFF（セッションのみ、JSON 非永続）。v1 表示: セル枠（オーバーレイ線は将来）
 - JSON出力 → 自動導出したネットリストを含む JSON をダウンロード
 
 ---

@@ -77,7 +77,9 @@ deriveNetlist(tilesArray, cols, rows)
 // → { nodes: deriveNodes(...), edges: deriveEdges(...) }
 ```
 
-**edges 導出:** 各 node の外向きポートから隣接導管（pipe/corner/cross）を `traceConduit` で辿り、次 node まで接続。**無向 dedupe**（同一物理接続は 1 本）。
+**edges 導出:** 各 node の外向きポートから `tryConnectFromPort` → 隣接導管を `traceConduit`（`pathKeys` 任意）で辿り、次 node まで接続。**無向 dedupe**（同一物理接続は 1 本）。
+
+**接続視認（Phase 1 拡張 #15）:** ツールバー「接続表示」→ `computeConnectionDiagnostics()`。edge 経路の導管セル `.conn-linked`、向き合うが接続不能な隣接 `.conn-warn`。セッションのみ（JSON 非永続）。
 
 **定数:** `TILE_PORTS`, `CONDUIT_ROUTES`, `PORT_DELTA`, `OPPOSITE_PORT`, `NODE_TYPES`, `CONDUIT_TYPES`
 

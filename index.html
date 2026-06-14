@@ -84,6 +84,17 @@
 
     #toolbar button.action-btn:hover { background: #6a4c93; }
 
+    #toolbar .conn-toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #toolbar .conn-toggle-label input { accent-color: #e94560; }
+
     #toolbar .grid-size-group {
       display: flex;
       align-items: center;
@@ -248,6 +259,16 @@
     }
 
     #grid .cell.filled { border-color: #3a3a4a; }
+
+    #grid .cell.conn-linked {
+      box-shadow: inset 0 0 0 2px rgba(106, 176, 76, 0.85);
+    }
+
+    #grid .cell.conn-warn {
+      outline: 2px solid #e8a838;
+      outline-offset: -2px;
+      z-index: 2;
+    }
 
     #grid .cell .tile-svg {
       position: absolute;
@@ -685,6 +706,9 @@
         </label>
       </div>
       <button type="button" class="action-btn editor-only" id="btn-apply-size">グリッドサイズ適用</button>
+      <label class="editor-only conn-toggle-label">
+        <input type="checkbox" id="toggle-connection-overlay"> 接続表示
+      </label>
       <span class="spacer"></span>
       <button type="button" class="action-btn" id="btn-export">JSON 出力</button>
       <button type="button" class="action-btn" id="btn-import">JSON 読込</button>
@@ -1175,6 +1199,8 @@
       slide12MicroPct: { 1: SLIDE12_MICRO_DEFAULT[1], 2: SLIDE12_MICRO_DEFAULT[2] },
       guideValveMode: "3",
       guideValve4Anchor: "solo5",
+      showConnectionOverlay: false,
+      connectionOverlay: null,
     };
 
     const gridEl = document.getElementById("grid");
@@ -1616,13 +1642,15 @@
       return x >= 0 && y >= 0 && x < cols && y < rows;
     }
 
-    function traceConduit(tileMap, x, y, entryPort, cols, rows, visited) {
+    function traceConduit(tileMap, x, y, entryPort, cols, rows, visited, pathKeys) {
       const visitKey = `${x},${y},${entryPort}`;
       if (visited.has(visitKey) || visited.size >= cols * rows) return null;
       visited.add(visitKey);
 
       const tile = tileMap.get(tileKey(x, y));
       if (!tile || !isConduitType(tile.type)) return null;
+
+      if (pathKeys) pathKeys.push(tileKey(x, y));
 
       const exitPort = CONDUIT_ROUTES[tile.type]?.[entryPort];
       if (!exitPort) return null;
@@ -1643,10 +1671,177 @@
       }
 
       if (isConduitType(neighbor.type)) {
-        return traceConduit(tileMap, nx, ny, neighborEntryPort, cols, rows, visited);
+        return traceConduit(tileMap, nx, ny, neighborEntryPort, cols, rows, visited, pathKeys);
       }
 
       return null;
+    }
+
+    function tryConnectFromPort(startTile, port, tileMap, cols, rows) {
+      const { x, y } = startTile;
+      const [dx, dy] = PORT_DELTA[port];
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!inGridBounds(nx, ny, cols, rows)) return null;
+
+      const neighbor = tileMap.get(tileKey(nx, ny));
+      if (!neighbor) return null;
+
+      if (isNodeType(neighbor.type)) {
+        const endPort = OPPOSITE_PORT[port];
+        if (!hasPort(neighbor.type, endPort)) return null;
+        return {
+          from: nodeIdForTile(startTile),
+          fromPort: port,
+          to: nodeIdForTile(neighbor),
+          toPort: endPort,
+          conduitKeys: [],
+        };
+      }
+
+      if (isConduitType(neighbor.type)) {
+        const conduitKeys = [];
+        const result = traceConduit(
+          tileMap,
+          nx,
+          ny,
+          OPPOSITE_PORT[port],
+          cols,
+          rows,
+          new Set(),
+          conduitKeys
+        );
+        if (!result) return null;
+        return {
+          from: nodeIdForTile(startTile),
+          fromPort: port,
+          to: nodeIdForTile(result.tile),
+          toPort: result.port,
+          conduitKeys,
+        };
+      }
+
+      return null;
+    }
+
+    function isPortPairConnected(startTile, port, tileMap, cols, rows) {
+      if (isNodeType(startTile.type)) {
+        return tryConnectFromPort(startTile, port, tileMap, cols, rows) !== null;
+      }
+
+      const { x, y } = startTile;
+      const [dx, dy] = PORT_DELTA[port];
+      const nx = x + dx;
+      const ny = y + dy;
+      const neighbor = tileMap.get(tileKey(nx, ny));
+      if (!neighbor) return false;
+
+      const opp = OPPOSITE_PORT[port];
+      if (isNodeType(neighbor.type)) {
+        return tryConnectFromPort(neighbor, opp, tileMap, cols, rows) !== null;
+      }
+
+      if (isConduitType(neighbor.type)) {
+        return traceConduit(tileMap, nx, ny, opp, cols, rows, new Set()) !== null;
+      }
+
+      return false;
+    }
+
+    function computeConnectionDiagnostics(tilesArray, cols, rows) {
+      const tileMap = buildTileMap(tilesArray);
+      const linkedConduitKeys = new Set();
+      const warnCellKeys = new Set();
+      const seenPairs = new Set();
+      const seenEdges = new Set();
+      let edgeCount = 0;
+
+      for (const startTile of tilesArray) {
+        if (!isNodeType(startTile.type)) continue;
+        for (const port of outwardPorts(startTile.type)) {
+          const conn = tryConnectFromPort(startTile, port, tileMap, cols, rows);
+          if (!conn) continue;
+          const uKey = undirectedEdgeKey(conn.from, conn.fromPort, conn.to, conn.toPort);
+          if (seenEdges.has(uKey)) continue;
+          seenEdges.add(uKey);
+          edgeCount++;
+          for (const key of conn.conduitKeys) {
+            linkedConduitKeys.add(key);
+          }
+        }
+      }
+
+      for (const tile of tilesArray) {
+        const { x, y } = tile;
+        for (const port of outwardPorts(tile.type)) {
+          const [dx, dy] = PORT_DELTA[port];
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inGridBounds(nx, ny, cols, rows)) continue;
+
+          const neighbor = tileMap.get(tileKey(nx, ny));
+          if (!neighbor) continue;
+
+          const opp = OPPOSITE_PORT[port];
+          if (!hasPort(neighbor.type, opp)) continue;
+
+          const pairKey =
+            tileKey(x, y) < tileKey(nx, ny)
+              ? `${tileKey(x, y)}|${tileKey(nx, ny)}`
+              : `${tileKey(nx, ny)}|${tileKey(x, y)}`;
+          if (seenPairs.has(pairKey)) continue;
+          seenPairs.add(pairKey);
+
+          if (!isPortPairConnected(tile, port, tileMap, cols, rows)) {
+            warnCellKeys.add(tileKey(x, y));
+            warnCellKeys.add(tileKey(nx, ny));
+          }
+        }
+      }
+
+      return {
+        linkedConduitKeys,
+        warnCellKeys,
+        edgeCount,
+        warnCount: warnCellKeys.size,
+      };
+    }
+
+    function syncCellOverlayClasses(cell, x, y) {
+      cell.classList.remove("conn-linked", "conn-warn");
+      if (!state.showConnectionOverlay || !state.connectionOverlay) return;
+
+      const key = tileKey(x, y);
+      const { linkedConduitKeys, warnCellKeys } = state.connectionOverlay;
+      if (warnCellKeys.has(key)) {
+        cell.classList.add("conn-warn");
+      } else if (linkedConduitKeys.has(key)) {
+        cell.classList.add("conn-linked");
+      }
+    }
+
+    function applyConnectionOverlayToAllCells() {
+      gridEl.querySelectorAll(".cell").forEach((cell) => {
+        syncCellOverlayClasses(cell, Number(cell.dataset.x), Number(cell.dataset.y));
+      });
+    }
+
+    function refreshConnectionOverlay() {
+      if (!state.showConnectionOverlay) {
+        state.connectionOverlay = null;
+        applyConnectionOverlayToAllCells();
+        updatePaletteStatus();
+        return;
+      }
+
+      const tiles = tilesToArray();
+      state.connectionOverlay = computeConnectionDiagnostics(
+        tiles,
+        state.grid.cols,
+        state.grid.rows
+      );
+      applyConnectionOverlayToAllCells();
+      updatePaletteStatus();
     }
 
     function undirectedEdgeKey(from, fromPort, to, toPort) {
@@ -1662,48 +1857,22 @@
 
       for (const startTile of tilesArray) {
         if (!isNodeType(startTile.type)) continue;
-        const { x, y } = startTile;
 
         for (const port of outwardPorts(startTile.type)) {
-          const [dx, dy] = PORT_DELTA[port];
-          const nx = x + dx;
-          const ny = y + dy;
-          if (!inGridBounds(nx, ny, cols, rows)) continue;
+          const conn = tryConnectFromPort(startTile, port, tileMap, cols, rows);
+          if (!conn) continue;
 
-          const neighbor = tileMap.get(tileKey(nx, ny));
-          if (!neighbor) continue;
-
-          let endTile;
-          let endPort;
-
-          if (isNodeType(neighbor.type)) {
-            endPort = OPPOSITE_PORT[port];
-            if (!hasPort(neighbor.type, endPort)) continue;
-            endTile = neighbor;
-          } else if (isConduitType(neighbor.type)) {
-            const result = traceConduit(
-              tileMap,
-              nx,
-              ny,
-              OPPOSITE_PORT[port],
-              cols,
-              rows,
-              new Set()
-            );
-            if (!result) continue;
-            endTile = result.tile;
-            endPort = result.port;
-          } else {
-            continue;
-          }
-
-          const from = nodeIdForTile(startTile);
-          const to = nodeIdForTile(endTile);
-          const uKey = undirectedEdgeKey(from, port, to, endPort);
+          const uKey = undirectedEdgeKey(conn.from, conn.fromPort, conn.to, conn.toPort);
           if (seen.has(uKey)) continue;
           seen.add(uKey);
 
-          edges.push({ from, fromPort: port, to, toPort: endPort, length: 0 });
+          edges.push({
+            from: conn.from,
+            fromPort: conn.fromPort,
+            to: conn.to,
+            toPort: conn.toPort,
+            length: 0,
+          });
         }
       }
 
@@ -1787,6 +1956,7 @@
       }
       renderGrid();
       refreshGuideAfterAdoptedChange();
+      refreshConnectionOverlay();
     }
 
     function setView(view) {
@@ -2040,8 +2210,14 @@
       const systemLine = state.selectedType === "eraser"
         ? "—"
         : `<span class="system-swatch" style="background:${SYSTEM_COLORS[state.selectedSystem]};display:inline-block;vertical-align:middle"></span> ${state.selectedSystem}`;
+      let connLine = "";
+      if (state.showConnectionOverlay && state.connectionOverlay) {
+        const { edgeCount, warnCount } = state.connectionOverlay;
+        connLine = `<br><strong>接続</strong><br>edges: ${edgeCount} · 警告: ${warnCount}`;
+      }
       paletteStatusEl.innerHTML =
         `<strong>選択中</strong><br>タイル: ${typeLabel}<br>system: ${systemLine}` +
+        connLine +
         `<br><br>valve / u-slide 等は<strong>ダブルクリック</strong>で編集`;
     }
 
@@ -2089,6 +2265,8 @@
         label.textContent = tileDisplayLabel(tile);
         cell.appendChild(label);
       }
+
+      syncCellOverlayClasses(cell, x, y);
     }
 
     function syncCell(x, y) {
@@ -2148,6 +2326,7 @@
     function endDragPaint() {
       state.isDragging = false;
       state.dragLastKey = null;
+      refreshConnectionOverlay();
     }
 
     function openTileModal(x, y) {
@@ -2219,6 +2398,7 @@
       state.grid.rows = rows;
       pruneTiles();
       renderGrid();
+      refreshConnectionOverlay();
     }
 
     function exportJson() {
@@ -2257,6 +2437,11 @@
     });
 
     document.getElementById("btn-apply-size").addEventListener("click", applyGridSize);
+
+    document.getElementById("toggle-connection-overlay").addEventListener("change", (e) => {
+      state.showConnectionOverlay = e.target.checked;
+      refreshConnectionOverlay();
+    });
 
     tileListEl.addEventListener("click", (e) => {
       const btn = e.target.closest(".tile-btn");
